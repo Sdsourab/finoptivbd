@@ -23,7 +23,7 @@ export async function generateMetadata({
       openGraph: {
         title: article.title,
         description: article.excerpt,
-        images: ["/api/og/" + article.slug],
+        images: [`/api/og?slug=${encodeURIComponent(article.slug)}`],
       },
     };
   } catch {
