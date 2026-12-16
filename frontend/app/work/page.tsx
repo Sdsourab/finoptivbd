@@ -2,7 +2,7 @@ import { MethodologyFilter } from "@/components/MethodologyFilter";
 import { ArticleCard } from "@/components/ArticleCard";
 import { getArticles, getCategories, getMethodologies } from "@/lib/api";
 
-export const revalidate = 60;
+export const revalidate = 15;
 export const metadata = { title: "Work" };
 
 export default async function WorkPage({
