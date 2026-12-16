@@ -5,6 +5,7 @@ from datetime import datetime
 
 from fastapi.testclient import TestClient
 
+from app.core.config import settings
 from app.core.security import get_current_admin
 from app.db.supabase_client import get_supabase
 from app.main import app
@@ -186,8 +187,7 @@ def test_create_service_with_auth_succeeds():
     app.dependency_overrides[get_current_admin] = lambda: "test-admin-id"
     try:
         response = client.post(
-            "/api/backend/admin/services",
-            json={"name": "Test service", "description": "desc"},
+            "/api/backend/admin/services", json={"name": "Test service", "description": "desc"}
         )
     finally:
         app.dependency_overrides.pop(get_current_admin, None)
@@ -232,6 +232,33 @@ def test_publish_case_study_without_business_implication_is_rejected():
     finally:
         app.dependency_overrides.pop(get_current_admin, None)
     assert response.status_code == 422
+
+
+def test_create_article_with_cover_image_persists_cover_url():
+    client = _client_with_fake_db()
+    app.dependency_overrides[get_current_admin] = lambda: "test-admin-id"
+    settings.image_allowed_hosts.add("example.com")
+    cover_url = "https://example.com/cover.png"
+
+    try:
+        response = client.post(
+            "/api/backend/admin/articles",
+            json={
+                "content_type": "case_study",
+                "title": "Cover test",
+                "slug": "cover-test",
+                "excerpt": "Cover regression test.",
+                "business_implication": "Cover image is persisted on create.",
+                "cover_image_url": cover_url,
+                "status": "draft",
+            },
+        )
+    finally:
+        app.dependency_overrides.pop(get_current_admin, None)
+        settings.image_allowed_hosts.discard("example.com")
+
+    assert response.status_code == 201
+    assert response.json()["cover_image_url"] == cover_url
 
 
 def test_health_checks_database_connectivity():

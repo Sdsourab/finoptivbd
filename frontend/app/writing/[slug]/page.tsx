@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { BlogPostLayout } from "@/components/BlogPostLayout";
 import { ContactSidebar } from "@/components/ContactSidebar";
 import { RelatedContent } from "@/components/RelatedContent";
-import { getArticle, getArticles, getRelatedArticles } from "@/lib/api";
+import { ApiError, getArticle, getArticles, getRelatedArticles } from "@/lib/api";
 
 export const revalidate = 60;
 
@@ -11,7 +11,8 @@ export async function generateStaticParams() {
   try {
     const articles = await getArticles({ content_type: "blog_post" });
     return articles.map((a) => ({ slug: a.slug }));
-  } catch {
+  } catch (error) {
+    console.error("[Finoptiv] Could not load writing params during build.", error);
     return [];
   }
 }
@@ -25,24 +26,32 @@ export async function generateMetadata({ params }: { params: { slug: string } })
       openGraph: {
         title: article.title,
         description: article.excerpt,
-        images: [`/api/og/${article.slug}`],
+        images: ["/api/og/" + article.slug],
       },
     };
-  } catch {
+  } catch (error) {
+    console.error("[Finoptiv] Could not load writing metadata.", {
+      slug: params.slug,
+      error: error instanceof Error ? error.message : String(error),
+    });
     return {};
   }
 }
 
 export default async function WritingPostPage({ params }: { params: { slug: string } }) {
   let article;
+
   try {
     article = await getArticle(params.slug);
-  } catch {
-    notFound();
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
   }
+
   if (!article || article.content_type !== "blog_post") notFound();
 
-  const related = await getRelatedArticles(params.slug).catch(() => []);
+  const relatedResult = await Promise.allSettled([getRelatedArticles(params.slug)]);
+  const related = relatedResult[0].status === "fulfilled" ? relatedResult[0].value : [];
 
   return (
     <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-4 py-16 md:px-6 lg:grid-cols-[1fr_320px]">

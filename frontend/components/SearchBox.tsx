@@ -6,13 +6,12 @@ import { Search, X } from "lucide-react";
 import { searchArticles } from "@/lib/api";
 import type { Article } from "@/lib/types";
 
-// Phase 3. Fuzzy keyword search over published content (Postgres pg_trgm)
-// — not embeddings-based semantic search. See migration 0002 for why.
 export function SearchBox() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Article[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -21,10 +20,12 @@ export function SearchBox() {
     if (query.trim().length < 2) {
       setResults([]);
       setLoading(false);
+      setError(false);
       return;
     }
 
     setLoading(true);
+    setError(false);
     debounceRef.current = setTimeout(() => {
       searchArticles(query)
         .then((r) => {
@@ -33,6 +34,7 @@ export function SearchBox() {
         })
         .catch(() => {
           setResults([]);
+          setError(true);
           setLoading(false);
         });
     }, 300);
@@ -64,6 +66,7 @@ export function SearchBox() {
             onClick={() => {
               setQuery("");
               setResults([]);
+              setError(false);
             }}
             aria-label="Clear search"
             className="shrink-0 text-text-muted hover:text-text-primary"
@@ -76,16 +79,22 @@ export function SearchBox() {
       {open && query.trim().length >= 2 && (
         <div className="absolute inset-x-0 top-full z-30 mt-2 max-h-96 overflow-y-auto rounded-md border border-white/10 bg-bg-card shadow-signature">
           {loading && <p className="px-4 py-3 text-small text-text-muted">Searching…</p>}
-          {!loading && results.length === 0 && (
+          {!loading && error && (
+            <p className="px-4 py-3 text-small text-amber-100">
+              Search is temporarily unavailable. Please try again.
+            </p>
+          )}
+          {!loading && !error && results.length === 0 && (
             <p className="px-4 py-3 text-small text-text-muted">
               No matches for &quot;{query}&quot; yet — try a different term.
             </p>
           )}
           {!loading &&
+            !error &&
             results.map((a) => (
               <Link
                 key={a.id}
-                href={`/${a.content_type === "case_study" ? "work" : "writing"}/${a.slug}`}
+                href={"/" + (a.content_type === "case_study" ? "work" : "writing") + "/" + a.slug}
                 onClick={() => setOpen(false)}
                 className="block border-b border-white/5 px-4 py-3 last:border-b-0 hover:bg-bg-hover"
               >

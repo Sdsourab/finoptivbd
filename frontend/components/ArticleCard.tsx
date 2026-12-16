@@ -1,11 +1,11 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import type { Article } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
+import { CoverImage } from "./CoverImage";
 
 export function ArticleCard({ article }: { article: Article }) {
-  const href = `/${article.content_type === "case_study" ? "work" : "writing"}/${article.slug}`;
+  const href = "/" + (article.content_type === "case_study" ? "work" : "writing") + "/" + article.slug;
 
   return (
     <Link
@@ -23,19 +23,17 @@ export function ArticleCard({ article }: { article: Article }) {
       )}
       {article.cover_image_url && (
         <div className="relative aspect-[16/9] w-full overflow-hidden bg-bg-main">
-          <Image
+          <CoverImage
             src={article.cover_image_url}
-            alt=""
-            fill
+            alt={article.title}
             sizes="(min-width: 768px) 33vw, 100vw"
-            className="object-cover"
           />
         </div>
       )}
       <div className="flex flex-1 flex-col gap-3 p-6">
         <span className="font-mono text-caption uppercase tracking-wide text-text-muted">
           {article.content_type === "case_study" ? "Case Study" : "Writing"}
-          {article.reading_time_minutes ? ` · ${article.reading_time_minutes} min read` : ""}
+          {article.reading_time_minutes ? " · " + article.reading_time_minutes + " min read" : ""}
         </span>
         <h3 className="font-display text-display-4 font-medium leading-snug text-text-primary group-hover:text-lime-accent">
           {article.title}

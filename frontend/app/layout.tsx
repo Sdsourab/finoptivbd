@@ -2,7 +2,15 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { GITHUB_URL, LINKEDIN_URL, OWNER_EMAIL, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/constants";
+import {
+  GITHUB_URL,
+  LINKEDIN_URL,
+  OWNER_EMAIL,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TAGLINE,
+  SITE_URL,
+} from "@/lib/constants";
 
 const sameAs = [GITHUB_URL, LINKEDIN_URL].filter(Boolean) as string[];
 
@@ -13,15 +21,15 @@ const jsonLd = {
       "@type": "Organization",
       name: SITE_NAME,
       url: SITE_URL,
-      logo: `${SITE_URL}/logo-icon-square.png`,
+      logo: SITE_URL + "/logo-icon-square.png",
       description: SITE_DESCRIPTION,
-      email: OWNER_EMAIL,
+      ...(OWNER_EMAIL ? { email: OWNER_EMAIL } : {}),
       sameAs,
     },
     {
       "@type": "Person",
       name: "Sourav Dey Soptom",
-      url: `${SITE_URL}/about`,
+      url: SITE_URL + "/about",
       jobTitle: "Business & Data Analytics Specialist",
       worksFor: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
       sameAs,
@@ -38,8 +46,8 @@ const jsonLd = {
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} | Business & Data Analytics Solutions`,
-    template: `%s | ${SITE_NAME}`,
+    default: SITE_NAME + " | Business & Data Analytics Solutions",
+    template: "%s | " + SITE_NAME,
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
@@ -65,7 +73,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     siteName: SITE_NAME,
-    title: `${SITE_NAME} | Business & Data Analytics Solutions`,
+    title: SITE_NAME + " | Business & Data Analytics Solutions",
     description: SITE_DESCRIPTION,
     url: SITE_URL,
     images: [
@@ -73,13 +81,13 @@ export const metadata: Metadata = {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: `${SITE_NAME} — ${SITE_TAGLINE}`,
+        alt: SITE_NAME + " — " + SITE_TAGLINE,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: `${SITE_NAME} | Business & Data Analytics Solutions`,
+    title: SITE_NAME + " | Business & Data Analytics Solutions",
     description: SITE_DESCRIPTION,
     images: ["/opengraph-image"],
   },
@@ -96,11 +104,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body className="flex min-h-screen flex-col bg-bg-main font-body text-text-primary">

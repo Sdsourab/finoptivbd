@@ -3,17 +3,29 @@ import remarkGfm from "remark-gfm";
 import type { Article } from "@/lib/types";
 import { ExternalArticleCTA } from "./ExternalArticleCTA";
 import { formatDate } from "@/lib/utils";
+import { CoverImage } from "./CoverImage";
 
 export function BlogPostLayout({ article }: { article: Article }) {
   return (
     <article>
+      {article.cover_image_url && (
+        <div className="relative mb-8 aspect-[16/9] w-full overflow-hidden rounded-2xl border border-white/10 bg-bg-main">
+          <CoverImage
+            src={article.cover_image_url}
+            alt={article.title}
+            priority
+            sizes="(min-width: 1024px) 840px, 100vw"
+          />
+        </div>
+      )}
+
       <header>
         <p className="font-mono text-small uppercase tracking-wide text-lime-accent">Writing</p>
         <h1 className="mt-2 font-display text-display-2 font-semibold leading-tight">{article.title}</h1>
         <p className="mt-3 text-body text-text-secondary">{article.excerpt}</p>
         <p className="mt-2 text-caption text-text-muted">
           {formatDate(article.published_at)}
-          {article.reading_time_minutes ? ` · ${article.reading_time_minutes} min read` : ""}
+          {article.reading_time_minutes ? " · " + article.reading_time_minutes + " min read" : ""}
         </p>
       </header>
 
