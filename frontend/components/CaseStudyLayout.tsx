@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { Article } from "@/lib/types";
 import { StatStrip } from "./StatStrip";
 import { ReproducibilityBadge } from "./ReproducibilityBadge";
@@ -5,6 +6,7 @@ import { RunItYourselfButton } from "./RunItYourselfButton";
 import { DownloadRequestButton } from "./DownloadRequestButton";
 import { ExternalArticleCTA } from "./ExternalArticleCTA";
 import { formatDate } from "@/lib/utils";
+import { ShareArticle } from "./ShareArticle";
 
 const SECTIONS: { key: keyof Article; label: string }[] = [
   { key: "problem", label: "Problem" },
@@ -17,6 +19,19 @@ const SECTIONS: { key: keyof Article; label: string }[] = [
 export function CaseStudyLayout({ article }: { article: Article }) {
   return (
     <article>
+      {article.cover_image_url && (
+        <div className="relative mb-8 aspect-[16/9] w-full overflow-hidden rounded-2xl border border-white/10 bg-bg-main">
+          <Image
+            src={article.cover_image_url}
+            alt={article.title}
+            fill
+            priority
+            sizes="(min-width: 1024px) 840px, 100vw"
+            className="object-cover"
+          />
+        </div>
+      )}
+
       <header>
         <p className="font-mono text-small uppercase tracking-wide text-lime-accent">Case Study</p>
         <h1 className="mt-2 font-display text-display-2 font-semibold leading-tight">{article.title}</h1>
