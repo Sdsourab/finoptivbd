@@ -9,13 +9,14 @@ import type { Article, Category, ContentType, GalleryItem, Methodology, Pipeline
 // `vercel dev`.
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL || "";
 const API_BASE = `${API_ORIGIN}/api/backend`;
+const PUBLIC_CACHE_SECONDS = 15;
 
 async function apiFetch<T>(path: string): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     // Page-level ISR (revalidate: 60) already governs freshness for public
     // content pages; this just keeps Next's own fetch cache in step with it
     // rather than layering a second, different cache policy on top.
-    next: { revalidate: 60 },
+    next: { revalidate: PUBLIC_CACHE_SECONDS },
   });
   if (!res.ok) {
     throw new Error(`API ${path} failed: ${res.status}`);
