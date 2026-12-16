@@ -17,6 +17,8 @@ export function BlogPostLayout({ article }: { article: Article }) {
         </p>
       </header>
 
+      <ShareArticle title={article.title} path={"/" + (article.content_type === "case_study" ? "work" : "writing") + "/" + article.slug} />
+
       {article.external_url ? (
         <div className="mt-8">
           <ExternalArticleCTA url={article.external_url} />
