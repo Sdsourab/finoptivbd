@@ -24,6 +24,8 @@ export function CaseStudyLayout({ article }: { article: Article }) {
         <p className="mt-2 text-caption text-text-muted">{formatDate(article.published_at)}</p>
       </header>
 
+      <ShareArticle title={article.title} path={"/" + (article.content_type === "case_study" ? "work" : "writing") + "/" + article.slug} />
+
       {article.external_url && (
         <div className="mt-8">
           <ExternalArticleCTA url={article.external_url} />
