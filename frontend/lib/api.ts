@@ -22,17 +22,23 @@ export class ApiError extends Error {
 }
 
 function apiBase(): string {
-  // Browser: same-origin request, handled by the Vercel service rewrite.
+  // Browser: same-origin public route.
   if (typeof window !== "undefined") return "/api/backend";
 
-  // Server Components / metadata: fetch() needs an absolute URL.
-  const origin =
+  // Server Components: use Vercel's private service binding first.
+  const backendBase =
+    process.env.BACKEND_URL ||
     process.env.API_INTERNAL_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    process.env.NEXT_PUBLIC_API_URL;
+
+  if (backendBase) {
+    return new URL("/api/backend", backendBase.replace(/\/$/, "") + "/").toString().replace(/\/$/, "");
+  }
+
+  const origin =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
       ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL.replace(/^https?:\/\//, "")
-      : process.env.NEXT_PUBLIC_SITE_URL ||
-        "http://localhost:3000");
+      : process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
   return origin.replace(/\/$/, "") + "/api/backend";
 }
@@ -54,12 +60,11 @@ async function apiFetch<T>(path: string): Promise<T> {
           const parsed = JSON.parse(body) as { detail?: string };
           detail = parsed.detail || "";
         } catch {
-          // Keep the HTTP status as the useful diagnostic.
+          // Keep HTTP status as the useful diagnostic.
         }
       }
 
-      const message =
-        detail || "API " + path + " failed with status " + res.status;
+      const message = detail || "API " + path + " failed with status " + res.status;
 
       console.error("[Finoptiv API]", {
         path,
@@ -100,9 +105,7 @@ export function getArticles(params?: {
 
   const query = qs.toString();
 
-  return apiFetch<Article[]>(
-    "/articles" + (query ? "?" + query : ""),
-  );
+  return apiFetch<Article[]>("/articles" + (query ? "?" + query : ""));
 }
 
 export function getArticle(slug: string) {
@@ -142,13 +145,9 @@ export function getGallery() {
 export function searchArticles(q: string) {
   const query = q.trim();
 
-  if (query.length < 2) {
-    return Promise.resolve<Article[]>([]);
-  }
+  if (query.length < 2) return Promise.resolve<Article[]>([]);
 
-  return apiFetch<Article[]>(
-    "/search?q=" + encodeURIComponent(query),
-  );
+  return apiFetch<Article[]>("/search?q=" + encodeURIComponent(query));
 }
 
 export async function requestDownload(
