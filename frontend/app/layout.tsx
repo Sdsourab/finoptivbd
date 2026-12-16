@@ -70,7 +70,7 @@ export const metadata: Metadata = {
     url: SITE_URL,
     images: [
       {
-        url: "/api/og/home",
+        url: "/api/og",
         width: 1200,
         height: 630,
         alt: `${SITE_NAME} — ${SITE_TAGLINE}`,
