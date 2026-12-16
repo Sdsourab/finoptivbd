@@ -6,7 +6,7 @@ import { BrandProof } from "@/components/BrandProof";
 import { HireMeButton } from "@/components/HireMeButton";
 import { getArticles } from "@/lib/api";
 import { SERVICES } from "@/lib/constants";
-export const revalidate = 60;
+export const revalidate = 15;
 export const metadata = { title: "Business & Data Analytics Solutions", description: "Finoptiv provides business analysis, data analytics, dashboards, forecasting, SQL/Python solutions, and practical AI-enabled analytics." };
 const steps = [["01","Understand the problem","We start with the business question, not the chart."],["02","Work with the data","Clean, structure, explore, and test the evidence."],["03","Build the insight","Turn analysis into dashboards, forecasts, and clear findings."],["04","Support the decision","Deliver recommendations that a real team can use."]];
 export default async function HomePage() {
