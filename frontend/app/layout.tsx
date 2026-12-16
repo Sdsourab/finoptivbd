@@ -81,7 +81,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${SITE_NAME} | Business & Data Analytics Solutions`,
     description: SITE_DESCRIPTION,
-    images: ["/opengraph-image"],
+    images: ["/api/og"],
   },
   robots: {
     index: true,
