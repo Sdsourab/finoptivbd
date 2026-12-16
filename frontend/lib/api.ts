@@ -1,27 +1,88 @@
-import type { Article, Category, ContentType, GalleryItem, Methodology, PipelineRun, Prediction, Service } from "./types";
+import type {
+  Article,
+  Category,
+  ContentType,
+  GalleryItem,
+  Methodology,
+  PipelineRun,
+  Prediction,
+  Service,
+} from "./types";
 
-// Deployed as a Vercel Service (see /vercel.json at the repo root), sharing
-// one domain with the backend — so in production this is relative ("",
-// same origin) and every call below is prefixed with /api/backend, which is
-// the only path the root vercel.json routes to the backend service. Set
-// NEXT_PUBLIC_API_URL only for local dev when running the backend as its
-// own process on another port (e.g. http://localhost:8000) instead of via
-// `vercel dev`.
-const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL || "";
-const API_BASE = `${API_ORIGIN}/api/backend`;
-const PUBLIC_CACHE_SECONDS = 15;
+export class ApiError extends Error {
+  readonly status: number;
+  readonly path: string;
+
+  constructor(path: string, status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.path = path;
+  }
+}
+
+function apiBase(): string {
+  // Browser: same-origin request, handled by the Vercel service rewrite.
+  if (typeof window !== "undefined") return "/api/backend";
+
+  // Server Components / metadata: fetch() needs an absolute URL.
+  const origin =
+    process.env.API_INTERNAL_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL.replace(/^https?:\/\//, "")
+      : process.env.NEXT_PUBLIC_SITE_URL ||
+        "http://localhost:3000");
+
+  return origin.replace(/\/$/, "") + "/api/backend";
+}
 
 async function apiFetch<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    // Page-level ISR (revalidate: 60) already governs freshness for public
-    // content pages; this just keeps Next's own fetch cache in step with it
-    // rather than layering a second, different cache policy on top.
-    next: { revalidate: PUBLIC_CACHE_SECONDS },
-  });
-  if (!res.ok) {
-    throw new Error(`API ${path} failed: ${res.status}`);
+  const url = apiBase() + path;
+
+  try {
+    const res = await fetch(url, {
+      next: { revalidate: 15 },
+    });
+
+    if (!res.ok) {
+      const body = await res.text().catch(() => "");
+      let detail = "";
+
+      if (body) {
+        try {
+          const parsed = JSON.parse(body) as { detail?: string };
+          detail = parsed.detail || "";
+        } catch {
+          // Keep the HTTP status as the useful diagnostic.
+        }
+      }
+
+      const message =
+        detail || "API " + path + " failed with status " + res.status;
+
+      console.error("[Finoptiv API]", {
+        path,
+        url,
+        status: res.status,
+        message,
+      });
+
+      throw new ApiError(path, res.status, message);
+    }
+
+    return (await res.json()) as T;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+
+    console.error("[Finoptiv API] request failed", {
+      path,
+      url,
+      error: error instanceof Error ? error.message : String(error),
+    });
+
+    throw error;
   }
-  return res.json() as Promise<T>;
 }
 
 export function getArticles(params?: {
@@ -31,20 +92,27 @@ export function getArticles(params?: {
   page?: number;
 }) {
   const qs = new URLSearchParams();
+
   if (params?.content_type) qs.set("content_type", params.content_type);
   if (params?.category) qs.set("category", params.category);
   if (params?.methodology) qs.set("methodology", params.methodology);
   if (params?.page) qs.set("page", String(params.page));
+
   const query = qs.toString();
-  return apiFetch<Article[]>(`/articles${query ? `?${query}` : ""}`);
+
+  return apiFetch<Article[]>(
+    "/articles" + (query ? "?" + query : ""),
+  );
 }
 
 export function getArticle(slug: string) {
-  return apiFetch<Article>(`/articles/${slug}`);
+  return apiFetch<Article>("/articles/" + encodeURIComponent(slug));
 }
 
 export function getRelatedArticles(slug: string) {
-  return apiFetch<Article[]>(`/articles/${slug}/related`);
+  return apiFetch<Article[]>(
+    "/articles/" + encodeURIComponent(slug) + "/related",
+  );
 }
 
 export function getCategories() {
@@ -72,18 +140,39 @@ export function getGallery() {
 }
 
 export function searchArticles(q: string) {
-  if (q.trim().length < 2) return Promise.resolve<Article[]>([]);
-  return apiFetch<Article[]>(`/search?q=${encodeURIComponent(q.trim())}`);
+  const query = q.trim();
+
+  if (query.length < 2) {
+    return Promise.resolve<Article[]>([]);
+  }
+
+  return apiFetch<Article[]>(
+    "/search?q=" + encodeURIComponent(query),
+  );
 }
 
-export async function requestDownload(articleId: string, email: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/download-requests`, {
+export async function requestDownload(
+  articleId: string,
+  email: string,
+): Promise<void> {
+  const res = await fetch(apiBase() + "/download-requests", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ article_id: articleId, requester_email: email }),
+    body: JSON.stringify({
+      article_id: articleId,
+      requester_email: email,
+    }),
   });
+
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}) as { detail?: string });
-    throw new Error(body.detail || "Request failed.");
+    const body = await res.json().catch(
+      () => ({}) as { detail?: string },
+    );
+
+    throw new ApiError(
+      "/download-requests",
+      res.status,
+      body.detail || "Request failed.",
+    );
   }
 }
