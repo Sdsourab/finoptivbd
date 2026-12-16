@@ -10,15 +10,23 @@ export default async function WorkPage({
 }: {
   searchParams: { methodology?: string; category?: string };
 }) {
-  const [articles, methodologies, categories] = await Promise.all([
+  const [articlesResult, methodologiesResult, categoriesResult] = await Promise.allSettled([
     getArticles({
       content_type: "case_study",
       methodology: searchParams.methodology,
       category: searchParams.category,
-    }).catch(() => []),
-    getMethodologies().catch(() => []),
-    getCategories().catch(() => []),
+    }),
+    getMethodologies(),
+    getCategories(),
   ]);
+
+  const articles = articlesResult.status === "fulfilled" ? articlesResult.value : [];
+  const methodologies = methodologiesResult.status === "fulfilled" ? methodologiesResult.value : [];
+  const categories = categoriesResult.status === "fulfilled" ? categoriesResult.value : [];
+  const contentLoadFailed =
+    articlesResult.status === "rejected" ||
+    methodologiesResult.status === "rejected" ||
+    categoriesResult.status === "rejected";
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 md:px-6">
