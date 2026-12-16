@@ -1,7 +1,7 @@
 import { ArticleCard } from "@/components/ArticleCard";
 import { getArticles } from "@/lib/api";
 
-export const revalidate = 60;
+export const revalidate = 15;
 export const metadata = { title: "Writing" };
 
 export default async function WritingPage() {
