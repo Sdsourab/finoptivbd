@@ -7,6 +7,7 @@ import { RelatedContent } from "@/components/RelatedContent";
 import { ApiError, getArticle, getArticles, getRelatedArticles } from "@/lib/api";
 
 export const revalidate = 15;
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   searchParams,
