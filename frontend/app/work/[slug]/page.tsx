@@ -5,7 +5,7 @@ import { ContactSidebar } from "@/components/ContactSidebar";
 import { RelatedContent } from "@/components/RelatedContent";
 import { getArticle, getArticles, getRelatedArticles } from "@/lib/api";
 
-export const revalidate = 60;
+export const revalidate = 15;
 
 export async function generateStaticParams() {
   try {
