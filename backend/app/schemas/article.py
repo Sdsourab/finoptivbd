@@ -1,8 +1,11 @@
 from datetime import datetime
 from typing import Literal
+from urllib.parse import urlparse
 from uuid import UUID
 
-from pydantic import BaseModel, HttpUrl, model_validator
+from pydantic import BaseModel, HttpUrl, field_validator, model_validator
+
+from app.core.config import settings
 
 
 class ArticleStatOut(BaseModel):
@@ -17,8 +20,40 @@ class ArticleBase(BaseModel):
     title: str
     slug: str
     excerpt: str
+    cover_image_url: HttpUrl | None = None
     category_id: UUID | None = None
     methodology_id: UUID | None = None
+
+    @field_validator("cover_image_url")
+    @classmethod
+    def validate_cover_image_url(cls, value: HttpUrl | None) -> HttpUrl | None:
+        if value is None:
+            return None
+
+        parsed = urlparse(str(value))
+        if parsed.scheme != "https" or not parsed.hostname:
+            raise ValueError("cover_image_url must be an HTTPS URL")
+
+        allowed_hosts = settings.image_allowed_hosts
+        hostname = parsed.hostname.lower()
+
+        if not allowed_hosts:
+            raise ValueError(
+                "Image host allow-list is not configured. Set SUPABASE_URL or IMAGE_ALLOWED_HOSTS."
+            )
+
+        if hostname not in allowed_hosts:
+            raise ValueError("cover_image_url host is not allowed")
+
+        supabase_host = urlparse(settings.supabase_url).hostname if settings.supabase_url else None
+        if supabase_host and hostname == supabase_host.lower():
+            expected_prefix = "/storage/v1/object/public/article-images/"
+            if not parsed.path.startswith(expected_prefix):
+                raise ValueError(
+                    "Supabase cover images must come from the public article-images bucket"
+                )
+
+        return value
 
     # case-study fields (case_study only; leave null for blog_post)
     problem: str | None = None
@@ -44,8 +79,6 @@ class ArticleBase(BaseModel):
 
     @model_validator(mode="after")
     def check_required_fields_for_type(self):
-        # An external-link article has nothing written here to require —
-        # the whole point is that the real content lives elsewhere.
         if self.external_url:
             return self
         if self.content_type == "case_study" and self.status == "published":
@@ -62,17 +95,13 @@ class ArticleCreate(ArticleBase):
 
 
 class ArticleUpdate(BaseModel):
-    """Every field optional — PUT applies a partial update. The publish-
-    requires-content rule is re-checked in the router against the MERGED
-    (existing + update) record, since a partial body alone can't tell
-    whether e.g. business_implication was already set on an earlier save.
-    """
+    """Every field optional — PUT applies a partial update."""
 
     content_type: Literal["case_study", "blog_post"] | None = None
     title: str | None = None
     slug: str | None = None
     excerpt: str | None = None
-    cover_image_url: str | None = None
+    cover_image_url: HttpUrl | None = None
     category_id: UUID | None = None
     methodology_id: UUID | None = None
     problem: str | None = None
@@ -92,7 +121,6 @@ class ArticleUpdate(BaseModel):
 
 class ArticleOut(ArticleBase):
     id: UUID
-    cover_image_url: str | None = None
     published_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
