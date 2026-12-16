@@ -6,6 +6,7 @@ import { RelatedContent } from "@/components/RelatedContent";
 import { getArticle, getArticles, getRelatedArticles } from "@/lib/api";
 
 export const revalidate = 15;
+export const dynamicParams = true;
 
 export async function generateStaticParams() {
   try {
