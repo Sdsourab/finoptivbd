@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight, BarChart3, BookOpenText, Images, BriefcaseBusiness } from "lucide-react";
 import { Hero } from "@/components/Hero";
 import { SearchBox } from "@/components/SearchBox";
 import { ArticleCard } from "@/components/ArticleCard";
