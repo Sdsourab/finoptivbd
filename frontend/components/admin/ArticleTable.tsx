@@ -46,6 +46,15 @@ export function ArticleTable() {
             </p>
           </div>
           <div className="flex shrink-0 gap-3 text-small">
+            {a.status === "published" && (
+              <Link
+                href={a.content_type === "case_study" ? `/work/${a.slug}` : `/writing/${a.slug}`}
+                target="_blank"
+                className="text-text-secondary hover:text-text-primary hover:underline"
+              >
+                View
+              </Link>
+            )}
             <Link href={`/admin/articles/${a.id}`} className="text-lime-accent hover:underline">
               Edit
             </Link>
