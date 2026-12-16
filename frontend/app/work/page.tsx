@@ -27,6 +27,15 @@ export default async function WorkPage({
         Structured case studies — problem, data, method, result, and what it meant for the business.
       </p>
 
+      {contentLoadFailed && (
+        <div
+          role="status"
+          className="mt-6 rounded-xl border border-amber-300/20 bg-amber-300/5 px-4 py-3 text-small text-amber-100"
+        >
+          Some Work content is temporarily unavailable. Please refresh in a moment.
+        </div>
+      )}
+
       <div className="mt-8 space-y-4">
         <MethodologyFilter options={methodologies} paramName="methodology" label="Filter by method" />
         <MethodologyFilter options={categories} paramName="category" label="Filter by category" />
