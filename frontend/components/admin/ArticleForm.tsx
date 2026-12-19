@@ -1,10 +1,12 @@
 "use client";
 
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Eye, FileText, Bold, Heading2, List, Quote, Code2, Link2 } from "lucide-react";
 import { adminApi } from "@/lib/adminApi";
 import type { Article, ContentType } from "@/lib/types";
 import { ImageUpload } from "./ImageUpload";
+import { MarkdownContent } from "../MarkdownContent";
 
 function slugify(value: string): string {
   return value
@@ -12,7 +14,7 @@ function slugify(value: string): string {
     .trim()
     .toLowerCase()
     .replace(/['’]/g, "")
-    .replace(/[^\\p{L}\\p{N}]+/gu, "-")
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "")
     .replace(/-{2,}/g, "-");
 }
@@ -51,34 +53,116 @@ function toFormState(a?: Article): FormState {
   };
 }
 
+function countWords(value: string): number {
+  return value
+    .replace(/[#>*_~]/g, " ")
+    .replace(/\[[^\]]*\]\([^)]*\)/g, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+}
+
+const fieldClass =
+  "mt-1 w-full rounded-xl border border-white/10 bg-bg-card px-3.5 py-3 text-body text-text-primary placeholder:text-text-muted/70 focus:border-lime-accent/45 focus:outline-none";
+const labelClass = "block text-small text-text-secondary";
+
 export function ArticleForm({ initial }: { initial?: Article }) {
   const router = useRouter();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [form, setForm] = useState<FormState>(toFormState(initial));
   const [slugTouched, setSlugTouched] = useState(
-    Boolean(initial?.slug && initial.slug === slugify(initial.title)),
+    Boolean(initial?.slug && initial.slug !== slugify(initial.title)),
   );
   const [isExternal, setIsExternal] = useState(Boolean(initial?.external_url));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const analysisText = [
+    form.problem,
+    form.data_description,
+    form.method,
+    form.result,
+    form.business_implication,
+    form.body_markdown,
+  ].join(" ");
+  const wordCount = countWords(analysisText);
+  const readingTime = Math.max(1, Math.ceil(wordCount / 200));
+
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
-    setForm((f) => ({ ...f, [key]: value }));
+    setForm((current) => ({ ...current, [key]: value }));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function insertMarkdown(before: string, after = "") {
+    const element = textareaRef.current;
+    if (!element) return;
+
+    const start = element.selectionStart;
+    const end = element.selectionEnd;
+    const selected = form.body_markdown.slice(start, end);
+    const replacement = before + (selected || "your text") + after;
+    const nextValue =
+      form.body_markdown.slice(0, start) + replacement + form.body_markdown.slice(end);
+
+    set("body_markdown", nextValue);
+
+    requestAnimationFrame(() => {
+      element.focus();
+      const selectionStart = start + before.length;
+      const selectionEnd = selectionStart + (selected || "your text").length;
+      element.setSelectionRange(selectionStart, selectionEnd);
+    });
+  }
+
+  async function save(statusOverride: "draft" | "published" = form.status) {
     setSaving(true);
     setError(null);
+
+    const title = form.title.trim();
+    const slug = form.slug.trim();
+    const excerpt = form.excerpt.trim();
+
+    if (!title || !slug || !excerpt) {
+      setError("Title, slug and excerpt are required.");
+      setSaving(false);
+      return;
+    }
+
+    if (statusOverride === "published") {
+      if (isExternal && !form.external_url.trim()) {
+        setError("Add the external URL before publishing.");
+        setSaving(false);
+        return;
+      }
+
+      if (
+        !isExternal &&
+        form.content_type === "case_study" &&
+        !form.business_implication.trim()
+      ) {
+        setError("Business Implication is required before publishing a case study.");
+        setSaving(false);
+        return;
+      }
+
+      if (!isExternal && form.content_type === "blog_post" && !form.body_markdown.trim()) {
+        setError("Add the Markdown body before publishing a blog post.");
+        setSaving(false);
+        return;
+      }
+    }
+
     try {
       const payload: Record<string, unknown> = {
         content_type: form.content_type,
-        title: form.title,
-        slug: form.slug,
-        excerpt: form.excerpt,
+        title,
+        slug,
+        excerpt,
         cover_image_url: form.cover_image_url.trim() || null,
-        status: form.status,
+        status: statusOverride,
         external_url: isExternal && form.external_url.trim() ? form.external_url.trim() : null,
+        reading_time_minutes: isExternal ? null : readingTime,
       };
+
       if (!isExternal) {
         if (form.content_type === "case_study") {
           payload.problem = form.problem;
@@ -86,9 +170,8 @@ export function ArticleForm({ initial }: { initial?: Article }) {
           payload.method = form.method;
           payload.result = form.result;
           payload.business_implication = form.business_implication;
-        } else {
-          payload.body_markdown = form.body_markdown;
         }
+        payload.body_markdown = form.body_markdown;
       }
 
       if (initial) {
@@ -96,6 +179,7 @@ export function ArticleForm({ initial }: { initial?: Article }) {
       } else {
         await adminApi.createArticle(payload);
       }
+
       router.push("/admin");
       router.refresh();
     } catch (err) {
@@ -105,164 +189,372 @@ export function ArticleForm({ initial }: { initial?: Article }) {
     }
   }
 
-  const inputClass = "mt-1 w-full rounded-md border border-white/10 bg-bg-card px-3 py-2 text-body text-text-primary";
-  const labelClass = "block text-small text-text-secondary";
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    await save("published");
+  }
+
+  const checklist = [
+    { label: "Title", done: form.title.trim().length > 0 },
+    {
+      label: "Short excerpt",
+      done: form.excerpt.trim().length > 0 && form.excerpt.trim().length <= 220,
+    },
+    { label: "Cover image", done: form.cover_image_url.trim().length > 0 },
+    {
+      label: form.content_type === "case_study" ? "Business implication" : "Markdown body",
+      done:
+        form.content_type === "case_study"
+          ? form.business_implication.trim().length > 0
+          : form.body_markdown.trim().length > 0,
+    },
+  ];
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">
-      <div className="flex gap-4">
-        <label className={`${labelClass} flex-1`}>
-          Type
-          <select
-            value={form.content_type}
-            onChange={(e) => set("content_type", e.target.value as ContentType)}
-            className={inputClass}
-          >
-            <option value="case_study">Case study</option>
-            <option value="blog_post">Blog post</option>
-          </select>
-        </label>
-        <label className={`${labelClass} flex-1`}>
-          Status
-          <select
-            value={form.status}
-            onChange={(e) => set("status", e.target.value as "draft" | "published")}
-            className={inputClass}
-          >
-            <option value="draft">Draft</option>
-            <option value="published">Published</option>
-          </select>
-        </label>
-      </div>
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="rounded-2xl border border-white/10 bg-bg-card/55 p-5 md:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-lime-accent">
+              Publishing workspace
+            </p>
+            <h2 className="mt-2 font-display text-xl font-semibold text-white">
+              Write once. Preview exactly. Publish cleanly.
+            </h2>
+          </div>
+          <div className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 font-mono text-[10px] text-text-muted">
+            ~{readingTime} min read · {wordCount} words
+          </div>
+        </div>
 
-      <label className={labelClass}>
-        Title
-        <input
-          value={form.title}
-          onChange={(e) => {
-            const title = e.target.value;
-            setForm((current) => ({
-              ...current,
-              title,
-              ...(slugTouched ? {} : { slug: slugify(title) }),
-            }));
-          }}
-          required
-          className={inputClass}
-        />
-      </label>
-
-      <label className={labelClass}>
-        Slug
-        <input
-          value={form.slug}
-          onChange={(e) => {
-            setSlugTouched(true);
-            set("slug", e.target.value);
-          }}
-          required
-          className={`${inputClass} font-mono`}
-        />
-        <span className="mt-1 block text-caption text-text-muted">
-          Auto-generated from the title. You can edit it, but keep it short and URL-safe.
-        </span>
-      </label>
-
-      <label className={labelClass}>
-        Excerpt
-        <textarea
-          value={form.excerpt}
-          onChange={(e) => set("excerpt", e.target.value)}
-          required
-          rows={2}
-          className={inputClass}
-        />
-      </label>
-
-      <ImageUpload value={form.cover_image_url} onChange={(url) => set("cover_image_url", url)} label="Cover image" />
-
-      <div className="rounded-md border border-white/10 bg-bg-card p-4">
-        <label className="flex items-center gap-2 text-small text-text-secondary">
-          <input type="checkbox" checked={isExternal} onChange={(e) => setIsExternal(e.target.checked)} />
-          This is written elsewhere — just link out to it
-        </label>
-        <p className="mt-1 text-caption text-text-muted">
-          The full piece stays where you already wrote it (Medium, LinkedIn, a Colab notebook, GitHub...). This
-          page still gets its own Finoptiv URL and a proper social-share preview, with a &quot;Read the full
-          article →&quot; button pointing there.
-        </p>
-        {isExternal && (
-          <label className={`${labelClass} mt-3 block`}>
-            External URL
-            <input
-              type="url"
-              value={form.external_url}
-              onChange={(e) => set("external_url", e.target.value)}
-              placeholder="https://..."
-              required={isExternal}
-              className={inputClass}
-            />
-          </label>
-        )}
-      </div>
-
-      {!isExternal &&
-        (form.content_type === "case_study" ? (
-          <>
-            <label className={labelClass}>
-              Problem
-              <textarea value={form.problem} onChange={(e) => set("problem", e.target.value)} rows={3} className={inputClass} />
-            </label>
-            <label className={labelClass}>
-              Data
-              <textarea
-                value={form.data_description}
-                onChange={(e) => set("data_description", e.target.value)}
-                rows={3}
-                className={inputClass}
-              />
-            </label>
-            <label className={labelClass}>
-              Method
-              <textarea value={form.method} onChange={(e) => set("method", e.target.value)} rows={3} className={inputClass} />
-            </label>
-            <label className={labelClass}>
-              Result
-              <textarea value={form.result} onChange={(e) => set("result", e.target.value)} rows={3} className={inputClass} />
-            </label>
-            <label className={labelClass}>
-              Business Implication
-              <textarea
-                value={form.business_implication}
-                onChange={(e) => set("business_implication", e.target.value)}
-                rows={3}
-                className={inputClass}
-              />
-              <span className="text-caption text-text-muted">Required before this can be published.</span>
-            </label>
-          </>
-        ) : (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className={labelClass}>
-            Body (markdown)
-            <textarea
-              value={form.body_markdown}
-              onChange={(e) => set("body_markdown", e.target.value)}
-              rows={12}
-              className={`${inputClass} font-mono`}
-            />
-            <span className="text-caption text-text-muted">Required before this can be published.</span>
+            Content type
+            <select
+              value={form.content_type}
+              onChange={(e) => set("content_type", e.target.value as ContentType)}
+              className={fieldClass}
+            >
+              <option value="case_study">Case study</option>
+              <option value="blog_post">Blog post</option>
+            </select>
           </label>
-        ))}
 
-      {error && <p className="text-small text-error">{error}</p>}
+          <label className={labelClass}>
+            Status
+            <select
+              value={form.status}
+              onChange={(e) => set("status", e.target.value as "draft" | "published")}
+              className={fieldClass}
+            >
+              <option value="draft">Draft</option>
+              <option value="published">Published</option>
+            </select>
+          </label>
+        </div>
+      </div>
 
-      <button
-        type="submit"
-        disabled={saving}
-        className="rounded-md bg-lime-accent px-5 py-2.5 text-small font-semibold text-deep-forest-green disabled:opacity-60"
-      >
-        {saving ? "Saving…" : "Save"}
-      </button>
+      <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="space-y-5">
+          <section className="rounded-2xl border border-white/10 bg-bg-card/35 p-5 md:p-6">
+            <div className="flex items-center gap-2">
+              <FileText size={16} className="text-lime-accent" aria-hidden />
+              <h2 className="font-display text-display-4 font-semibold text-white">Core details</h2>
+            </div>
+
+            <div className="mt-5 space-y-5">
+              <label className={labelClass}>
+                Title
+                <input
+                  value={form.title}
+                  onChange={(e) => {
+                    const title = e.target.value;
+                    setForm((current) => ({
+                      ...current,
+                      title,
+                      ...(slugTouched ? {} : { slug: slugify(title) }),
+                    }));
+                  }}
+                  required
+                  className={fieldClass}
+                  placeholder="A clear, useful title"
+                />
+              </label>
+
+              <label className={labelClass}>
+                Slug
+                <input
+                  value={form.slug}
+                  onChange={(e) => {
+                    setSlugTouched(true);
+                    set("slug", slugify(e.target.value));
+                  }}
+                  required
+                  className={fieldClass + " font-mono"}
+                  placeholder="short-url-safe-slug"
+                />
+                <span className="mt-1 block text-caption text-text-muted">
+                  Keep it short. Public URL: /writing/... or /work/...
+                </span>
+              </label>
+
+              <label className={labelClass}>
+                Excerpt
+                <textarea
+                  value={form.excerpt}
+                  onChange={(e) => set("excerpt", e.target.value)}
+                  required
+                  rows={3}
+                  className={fieldClass}
+                  placeholder="One short paragraph that makes people want to open the full piece."
+                />
+                <span className="mt-1 block text-caption text-text-muted">
+                  Recommended: 120–180 characters for search and social previews.
+                </span>
+              </label>
+
+              <ImageUpload
+                value={form.cover_image_url}
+                onChange={(url) => set("cover_image_url", url)}
+                label="Cover image"
+              />
+
+              <div className="rounded-xl border border-white/10 bg-bg-card p-4">
+                <label className="flex items-start gap-3 text-small text-text-secondary">
+                  <input
+                    type="checkbox"
+                    checked={isExternal}
+                    onChange={(e) => setIsExternal(e.target.checked)}
+                    className="mt-1 accent-lime-accent"
+                  />
+                  <span>
+                    <span className="font-semibold text-white">This content lives somewhere else</span>
+                    <span className="mt-1 block text-text-muted">
+                      Keep the Finoptiv page, cover image and social preview, but send readers to Medium, LinkedIn, Colab, GitHub, etc.
+                    </span>
+                  </span>
+                </label>
+
+                {isExternal ? (
+                  <label className={labelClass + " mt-4"}>
+                    External URL
+                    <input
+                      type="url"
+                      value={form.external_url}
+                      onChange={(e) => set("external_url", e.target.value)}
+                      placeholder="https://..."
+                      required
+                      className={fieldClass}
+                    />
+                  </label>
+                ) : null}
+              </div>
+            </div>
+          </section>
+
+          {!isExternal && form.content_type === "case_study" ? (
+            <section className="rounded-2xl border border-white/10 bg-bg-card/35 p-5 md:p-6">
+              <h2 className="font-display text-display-4 font-semibold text-white">Case study structure</h2>
+              <p className="mt-2 text-small leading-6 text-text-muted">
+                These sections turn the analysis into a clear business story. You can use Markdown inside every field.
+              </p>
+
+              <div className="mt-5 space-y-4">
+                {[
+                  ["Problem", "problem"],
+                  ["Data", "data_description"],
+                  ["Method", "method"],
+                  ["Result", "result"],
+                  ["Business Implication", "business_implication"],
+                ].map(([label, key]) => (
+                  <label key={key} className={labelClass}>
+                    {label}
+                    <textarea
+                      value={form[key as keyof FormState] as string}
+                      onChange={(e) =>
+                        set(key as keyof FormState, e.target.value as never)
+                      }
+                      rows={3}
+                      className={fieldClass}
+                      placeholder={"Write " + label.toLowerCase() + "..."}
+                    />
+                    {key === "business_implication" ? (
+                      <span className="mt-1 block text-caption text-text-muted">
+                        Required before publishing.
+                      </span>
+                    ) : null}
+                  </label>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {!isExternal ? (
+            <section className="rounded-2xl border border-white/10 bg-bg-card/35 p-5 md:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-display-4 font-semibold text-white">Detailed analysis</h2>
+                  <p className="mt-1 text-small text-text-muted">
+                    Markdown is fully supported: headings, bold, lists, links, images, tables, quotes, code and more.
+                  </p>
+                </div>
+                <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-[10px] text-text-muted">
+                  {form.content_type === "blog_post" ? "Main article" : "Optional deep dive"}
+                </span>
+              </div>
+
+              <div className="mt-4 overflow-hidden rounded-xl border border-white/10 bg-[#031613]">
+                <div className="flex flex-wrap items-center gap-1 border-b border-white/10 bg-white/[0.025] p-2">
+                  {[
+                    { label: "H2", icon: Heading2, action: () => insertMarkdown("## ", "") },
+                    { label: "Bold", icon: Bold, action: () => insertMarkdown("**", "**") },
+                    { label: "List", icon: List, action: () => insertMarkdown("- ", "") },
+                    { label: "Quote", icon: Quote, action: () => insertMarkdown("> ", "") },
+                    { label: "Code", icon: Code2, action: () => insertMarkdown("~~~\n", "\n~~~") },
+                    { label: "Link", icon: Link2, action: () => insertMarkdown("[", "](https://example.com)") },
+                  ].map(({ label, icon: Icon, action }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={action}
+                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-caption text-text-secondary transition-colors hover:bg-white/[0.06] hover:text-white"
+                      title={label}
+                    >
+                      <Icon size={13} aria-hidden />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <textarea
+                  ref={textareaRef}
+                  value={form.body_markdown}
+                  onChange={(e) => set("body_markdown", e.target.value)}
+                  rows={20}
+                  className="w-full resize-y border-0 bg-transparent px-4 py-4 font-mono text-small leading-7 text-white/90 outline-none"
+                  placeholder={"## What changed?\n\nWrite the main story here...\n\n### Key finding\n\n- Finding one\n- Finding two\n\n| Metric | Before | After |\n| --- | ---: | ---: |\n| Revenue | 100 | 128 |"}
+                  spellCheck={false}
+                />
+              </div>
+            </section>
+          ) : null}
+        </div>
+
+        <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
+          <section className="overflow-hidden rounded-2xl border border-white/10 bg-bg-card/55">
+            <div className="flex items-center gap-2 border-b border-white/10 px-5 py-4">
+              <Eye size={16} className="text-lime-accent" aria-hidden />
+              <h2 className="font-display text-display-4 font-semibold text-white">Live preview</h2>
+            </div>
+
+            <div className="max-h-[900px] overflow-y-auto p-5 md:p-6">
+              {form.title ? (
+                <div>
+                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-lime-accent">
+                    {form.content_type === "case_study" ? "Case Study" : "Writing"}
+                  </p>
+                  <h3 className="mt-3 font-display text-2xl font-semibold leading-tight text-white">
+                    {form.title}
+                  </h3>
+                  {form.excerpt ? (
+                    <div className="mt-4">
+                      <MarkdownContent>{form.excerpt}</MarkdownContent>
+                    </div>
+                  ) : null}
+                  {form.cover_image_url ? (
+                    <div className="mt-5 overflow-hidden rounded-xl border border-white/10">
+                      <img
+                        src={form.cover_image_url}
+                        alt=""
+                        className="aspect-[16/9] w-full object-cover"
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="rounded-xl border border-dashed border-white/10 p-6 text-center text-small text-text-muted">
+                  Your published article preview will appear here.
+                </div>
+              )}
+
+              {!isExternal && form.body_markdown ? (
+                <div className="mt-8 border-t border-white/10 pt-8">
+                  <MarkdownContent>{form.body_markdown}</MarkdownContent>
+                </div>
+              ) : null}
+
+              {!isExternal && form.content_type === "case_study" ? (
+                <div className="mt-8 space-y-3 border-t border-white/10 pt-8">
+                  {[
+                    ["Problem", form.problem],
+                    ["Data", form.data_description],
+                    ["Method", form.method],
+                    ["Result", form.result],
+                    ["Business Implication", form.business_implication],
+                  ]
+                    .filter(([, value]) => Boolean(value))
+                    .map(([label, value]) => (
+                      <div key={label} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+                        <p className="font-display text-base font-semibold text-white">{label}</p>
+                        <div className="mt-3">
+                          <MarkdownContent>{value}</MarkdownContent>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              ) : null}
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-white/10 bg-bg-card/35 p-5">
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-text-muted">Publish check</p>
+            <div className="mt-4 space-y-2">
+              {checklist.map((item) => (
+                <div key={item.label} className="flex items-center gap-2 text-small">
+                  <span className={item.done ? "text-success" : "text-text-muted"}>
+                    {item.done ? "✓" : "○"}
+                  </span>
+                  <span className={item.done ? "text-text-secondary" : "text-text-muted"}>{item.label}</span>
+                </div>
+              ))}
+            </div>
+            {!form.cover_image_url ? (
+              <p className="mt-4 text-caption leading-5 text-warning">
+                A cover image is strongly recommended. It becomes the public article/social preview image.
+              </p>
+            ) : null}
+          </section>
+        </aside>
+      </div>
+
+      {error ? (
+        <div className="rounded-xl border border-error/25 bg-error/[0.06] px-4 py-3 text-small text-error">
+          {error}
+        </div>
+      ) : null}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
+        <p className="text-caption text-text-muted">
+          The public page uses the same Markdown renderer shown in the preview.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => save("draft")}
+            className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-small font-semibold text-text-secondary transition-colors hover:bg-white/[0.06] hover:text-white disabled:opacity-60"
+          >
+            {saving ? "Saving…" : "Save draft"}
+          </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className="rounded-xl bg-lime-accent px-5 py-2.5 text-small font-semibold text-deep-forest-green transition-colors hover:bg-lime-accent-hover disabled:opacity-60"
+          >
+            {saving ? "Publishing…" : "Publish"}
+          </button>
+        </div>
+      </div>
     </form>
   );
 }
