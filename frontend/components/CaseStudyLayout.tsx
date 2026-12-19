@@ -1,4 +1,3 @@
-import Image from "next/image";
 import type { Article } from "@/lib/types";
 import { StatStrip } from "./StatStrip";
 import { ReproducibilityBadge } from "./ReproducibilityBadge";
@@ -7,6 +6,8 @@ import { DownloadRequestButton } from "./DownloadRequestButton";
 import { ExternalArticleCTA } from "./ExternalArticleCTA";
 import { formatDate } from "@/lib/utils";
 import { ShareArticle } from "./ShareArticle";
+import { CoverVisual } from "./CoverVisual";
+import { MarkdownContent } from "./MarkdownContent";
 
 const SECTIONS: { key: keyof Article; label: string }[] = [
   { key: "problem", label: "Problem" },
@@ -19,27 +20,49 @@ const SECTIONS: { key: keyof Article; label: string }[] = [
 export function CaseStudyLayout({ article }: { article: Article }) {
   return (
     <article>
-      {article.cover_image_url && (
-        <div className="relative mb-8 aspect-[16/9] w-full overflow-hidden rounded-2xl border border-white/10 bg-bg-main">
-          <Image
-            src={article.cover_image_url}
-            alt={article.title}
-            fill
-            priority
-            sizes="(min-width: 1024px) 840px, 100vw"
-            className="object-cover"
-          />
-        </div>
-      )}
+      <div className="mb-8 overflow-hidden rounded-2xl border border-white/10 shadow-[0_22px_70px_rgba(0,0,0,0.2)]">
+        <CoverVisual
+          src={article.cover_image_url}
+          title={article.title}
+          label="Case Study"
+          priority
+        />
+      </div>
 
       <header>
-        <p className="font-mono text-small uppercase tracking-wide text-lime-accent">Case Study</p>
-        <h1 className="mt-2 font-display text-display-2 font-semibold leading-tight">{article.title}</h1>
-        <p className="mt-3 text-body text-text-secondary">{article.excerpt}</p>
-        <p className="mt-2 text-caption text-text-muted">{formatDate(article.published_at)}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-lime-accent">
+            Case Study
+          </p>
+          {article.reading_time_minutes ? (
+            <span className="rounded-full border border-white/10 px-2.5 py-1 font-mono text-[10px] text-text-muted">
+              {article.reading_time_minutes} min read
+            </span>
+          ) : null}
+        </div>
+
+        <h1 className="mt-3 font-display text-display-2 font-semibold leading-[1.08] text-white">
+          {article.title}
+        </h1>
+
+        <div className="mt-5 max-w-3xl">
+          <MarkdownContent>{article.excerpt}</MarkdownContent>
+        </div>
+
+        <p className="mt-4 text-caption text-text-muted">
+          Published {formatDate(article.published_at)}
+        </p>
       </header>
 
-      <ShareArticle title={article.title} path={"/" + (article.content_type === "case_study" ? "work" : "writing") + "/" + article.slug} />
+      <ShareArticle
+        title={article.title}
+        path={
+          "/" +
+          (article.content_type === "case_study" ? "work" : "writing") +
+          "/" +
+          article.slug
+        }
+      />
 
       {article.external_url && (
         <div className="mt-8">
@@ -53,14 +76,25 @@ export function CaseStudyLayout({ article }: { article: Article }) {
         </div>
       )}
 
-      <div className="mt-10 space-y-10">
+      <div className="mt-12 space-y-12">
         {SECTIONS.map(({ key, label }) => {
           const value = article[key];
           if (!value || typeof value !== "string") return null;
+
           return (
-            <section key={key}>
-              <h2 className="font-display text-display-4 font-medium text-lime-accent">{label}</h2>
-              <p className="mt-3 whitespace-pre-line text-body leading-relaxed text-text-secondary">{value}</p>
+            <section
+              key={key}
+              className="rounded-2xl border border-white/10 bg-bg-card/55 p-6 md:p-8"
+            >
+              <div className="flex items-center gap-3">
+                <span className="h-7 w-1 rounded-full bg-lime-accent" />
+                <h2 className="font-display text-display-4 font-semibold text-white">
+                  {label}
+                </h2>
+              </div>
+              <div className="mt-5">
+                <MarkdownContent>{value}</MarkdownContent>
+              </div>
             </section>
           );
         })}
