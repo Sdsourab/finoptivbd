@@ -110,6 +110,11 @@ export default async function WorkPage({
     methodologiesResult.status === "rejected" ||
     categoriesResult.status === "rejected";
 
+  const cardsClass =
+    articles.length === 1
+      ? "mt-10 max-w-3xl"
+      : "mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3";
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 md:px-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
@@ -137,13 +142,18 @@ export default async function WorkPage({
       </div>
 
       {articles.length > 0 ? (
-        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
+        <div className={cardsClass}>
           {articles.map((a) => <ArticleCard key={a.id} article={a} />)}
         </div>
       ) : (
-        <p className="mt-10 text-body text-text-muted">
-          No published case studies match that filter yet.
-        </p>
+        <div className="mt-10 rounded-2xl border border-dashed border-white/10 bg-bg-card/35 p-8">
+          <p className="font-display text-xl font-semibold text-white">
+            No published case studies match that filter yet.
+          </p>
+          <p className="mt-2 max-w-2xl text-small leading-6 text-text-secondary">
+            Try another filter or check back after the next project is published.
+          </p>
+        </div>
       )}
     </div>
   );
