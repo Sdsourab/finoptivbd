@@ -5,7 +5,14 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { CaseStudyLayout } from "@/components/CaseStudyLayout";
 import { ContactSidebar } from "@/components/ContactSidebar";
 import { RelatedContent } from "@/components/RelatedContent";
-import { ApiError, getArticle, getArticles, getCategories, getMethodologies } from "@/lib/api";
+import {
+  ApiError,
+  getArticle,
+  getArticles,
+  getCategories,
+  getMethodologies,
+  getRelatedArticles,
+} from "@/lib/api";
 
 export const revalidate = 15;
 export const dynamic = "force-dynamic";
