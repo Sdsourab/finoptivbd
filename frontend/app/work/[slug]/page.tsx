@@ -5,6 +5,18 @@ import { ContactSidebar } from "@/components/ContactSidebar";
 import { RelatedContent } from "@/components/RelatedContent";
 import { getArticle, getArticles, getRelatedArticles } from "@/lib/api";
 
+function socialExcerpt(value: string): string {
+  const clean = value
+    .replace(/!\\[[^\\]]*\\]\\([^)]*\\)/g, "")
+    .replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g, "$1")
+    .replace(/[#>*_~]/g, "")
+    .replace(/\\s+/g, " ")
+    .trim();
+
+  if (clean.length <= 150) return clean;
+  return clean.slice(0, 147).trimEnd() + "...";
+}
+
 export const revalidate = 15;
 export const dynamicParams = true;
 
@@ -20,13 +32,33 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   try {
     const article = await getArticle(params.slug);
+    const description = socialExcerpt(article.excerpt);
+    const image = article.cover_image_url
+      ? article.cover_image_url + (article.cover_image_url.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(article.updated_at)
+      : "/api/og/" + article.slug + "?v=" + encodeURIComponent(article.updated_at);
+
     return {
       title: article.title,
-      description: article.excerpt,
+      description,
       openGraph: {
+        type: "article",
+        siteName: "Finoptiv",
         title: article.title,
-        description: article.excerpt,
-        images: [`/api/og/${article.slug}`],
+        description,
+        images: [
+          {
+            url: image,
+            width: 1200,
+            height: 630,
+            alt: article.title,
+          },
+        ],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title: article.title,
+        description,
+        images: [image],
       },
     };
   } catch {
