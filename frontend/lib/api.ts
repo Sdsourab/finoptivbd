@@ -32,7 +32,10 @@ function apiBase(): string {
     process.env.NEXT_PUBLIC_API_URL;
 
   if (backendBase) {
-    return new URL("/api/backend", backendBase.replace(/\/$/, "") + "/").toString().replace(/\/$/, "");
+    const trimmed = backendBase.replace(/\/+$/, "");
+    return trimmed.endsWith("/api/backend")
+      ? trimmed
+      : trimmed + "/api/backend";
   }
 
   const origin =
