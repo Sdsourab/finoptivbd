@@ -2,13 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 import { getArticle } from "@/lib/api";
+import { stripMarkdown } from "@/lib/markdown";
 
 const logoDataUri = (() => {
   try {
     const file = fs.readFileSync(
       path.join(process.cwd(), "public", "logo-wordmark-white.png"),
     );
-    return `data:image/png;base64,${file.toString("base64")}`;
+    return "data:image/png;base64," + file.toString("base64");
   } catch {
     return null;
   }
@@ -51,15 +52,8 @@ async function loadCoverDataUri(value: string | null | undefined): Promise<strin
 }
 
 function socialExcerpt(value: string): string {
-  const clean = value
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/[#>*_~]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  if (clean.length <= 150) return clean;
-  return clean.slice(0, 147).trimEnd() + "...";
+  const clean = stripMarkdown(value);
+  return clean.length <= 160 ? clean : clean.slice(0, 157).trimEnd() + "...";
 }
 
 export async function GET(
@@ -68,12 +62,14 @@ export async function GET(
 ) {
   let title = "Finoptiv";
   let excerpt = "Data Driven. Insight Focused. Future Ready.";
+  let label = "Finoptiv · Writing";
   let coverDataUri: string | null = null;
 
   try {
     const article = await getArticle(params.slug);
     title = article.title;
     excerpt = socialExcerpt(article.excerpt);
+    label = article.content_type === "case_study" ? "Finoptiv · Case Study" : "Finoptiv · Writing";
     coverDataUri = await loadCoverDataUri(article.cover_image_url);
   } catch {
     // Unknown slug: return a valid on-brand fallback card.
@@ -116,7 +112,7 @@ export async function GET(
             position: "absolute",
             inset: 0,
             background: coverDataUri
-              ? "linear-gradient(90deg, rgba(2,18,15,.88) 0%, rgba(2,18,15,.55) 58%, rgba(2,18,15,.28) 100%)"
+              ? "linear-gradient(90deg, rgba(2,18,15,.9) 0%, rgba(2,18,15,.58) 56%, rgba(2,18,15,.25) 100%)"
               : "transparent",
           }}
         />
@@ -148,7 +144,7 @@ export async function GET(
               textTransform: "uppercase",
             }}
           >
-            Finoptiv · Case Study
+            {label}
           </div>
 
           <div
