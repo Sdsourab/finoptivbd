@@ -54,7 +54,9 @@ function toFormState(a?: Article): FormState {
 export function ArticleForm({ initial }: { initial?: Article }) {
   const router = useRouter();
   const [form, setForm] = useState<FormState>(toFormState(initial));
-  const [slugTouched, setSlugTouched] = useState(Boolean(initial?.slug));
+  const [slugTouched, setSlugTouched] = useState(
+    Boolean(initial?.slug && initial.slug === slugify(initial.title)),
+  );
   const [isExternal, setIsExternal] = useState(Boolean(initial?.external_url));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
