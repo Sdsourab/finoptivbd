@@ -2,20 +2,20 @@ export function slugifyHeading(value: string): string {
   return value
     .normalize("NFKC")
     .toLowerCase()
-    .replace(/[^\\p{L}\\p{N}\\s-]/gu, "")
+    .replace(/[^\p{L}\p{N}\s-]/gu, "")
     .trim()
-    .replace(/\\s+/g, "-")
+    .replace(/\s+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-+|-+$/g, "") || "section";
 }
 
 export function stripMarkdown(value: string): string {
   return value
-    .replace(/!\\[[^\\]]*\\]\\([^)]*\\)/g, "")
-    .replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g, "$1")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/<[^>]+>/g, "")
-    .replace(/[#>*_~\`]/g, "")
-    .replace(/\\s+/g, " ")
+    .replace(/[#>*_~`]/g, "")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -29,7 +29,7 @@ export function extractMarkdownHeadings(markdown: string): MarkdownHeading[] {
   const headings: MarkdownHeading[] = [];
   const used = new Map<string, number>();
 
-  for (const match of markdown.matchAll(/^(#{1,3})\\s+(.+?)\\s*#*\\s*$/gm)) {
+  for (const match of markdown.matchAll(/^(#{1,3})\s+(.+?)\s*#*\s*$/gm)) {
     const level = match[1].length;
     const text = stripMarkdown(match[2]).trim();
     if (!text) continue;
