@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
+import { OWNER_EMAIL } from "@/lib/constants";
 
 export function ArticleConversionCTA() {
   return (
@@ -18,13 +18,13 @@ export function ArticleConversionCTA() {
           <p className="mt-3 max-w-2xl text-small leading-7 text-text-secondary">
             Finoptiv can help with business analysis, data analysis, dashboards, forecasting, SQL/Python workflows, and practical AI-enabled analytics.
           </p>
-          <Link
-            href="/contact"
+          <a
+            href={"mailto:" + OWNER_EMAIL + "?subject=" + encodeURIComponent("Finoptiv project enquiry")}
             className="mt-5 inline-flex items-center gap-2 rounded-lg bg-lime-accent px-4 py-2.5 text-small font-semibold text-deep-forest-green transition-colors hover:bg-lime-accent-hover"
           >
             Discuss a project
             <ArrowRight size={15} aria-hidden />
-          </Link>
+          </a>
         </div>
       </div>
     </section>
