@@ -7,8 +7,6 @@ import { getArticle, getArticles, getRelatedArticles } from "@/lib/api";
 
 function socialExcerpt(value: string): string {
   const clean = value
-    .replace(/!\\[[^\\]]*\\]\\([^)]*\\)/g, "")
-    .replace(/\\[([^\\]]+)\\]\\([^)]*\\)/g, "$1")
     .replace(/[#>*_~]/g, "")
     .replace(/\\s+/g, " ")
     .trim();
