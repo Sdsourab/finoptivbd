@@ -1,5 +1,16 @@
+"use client";
+
+import React, { type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { slugifyHeading } from "@/lib/markdown";
+
+function textFromChildren(value: ReactNode): string {
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (Array.isArray(value)) return value.map(textFromChildren).join("");
+  if (React.isValidElement(value)) return textFromChildren(value.props.children);
+  return "";
+}
 
 export function MarkdownContent({
   children,
@@ -10,10 +21,19 @@ export function MarkdownContent({
   compact?: boolean;
   className?: string;
 }) {
+  const headingIds = new Map<string, number>();
+
+  const makeHeadingId = (value: ReactNode) => {
+    const base = slugifyHeading(textFromChildren(value));
+    const count = (headingIds.get(base) ?? 0) + 1;
+    headingIds.set(base, count);
+    return count === 1 ? base : base + "-" + count;
+  };
+
   return (
     <div
       className={[
-        compact ? "space-y-1.5" : "space-y-5",
+        compact ? "space-y-1.5" : "space-y-6",
         "text-text-secondary",
         className,
       ].join(" ")}
@@ -22,28 +42,37 @@ export function MarkdownContent({
         remarkPlugins={[remarkGfm]}
         components={{
           h1: ({ children }) => (
-            <h1 className="font-display text-2xl font-semibold leading-tight text-white">
+            <h1
+              id={makeHeadingId(children)}
+              className="scroll-mt-24 font-display text-2xl font-semibold leading-tight text-white"
+            >
               {children}
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="font-display text-xl font-semibold leading-tight text-white">
+            <h2
+              id={makeHeadingId(children)}
+              className="scroll-mt-24 font-display text-xl font-semibold leading-tight text-white"
+            >
               {children}
             </h2>
           ),
           h3: ({ children }) => (
             <h3
-              className={
-                compact
-                  ? "font-display text-sm font-semibold uppercase tracking-[0.08em] text-lime-accent"
-                  : "font-display text-lg font-semibold text-lime-accent"
-              }
+              id={makeHeadingId(children)}
+              className={[
+                "scroll-mt-24 font-display font-semibold text-lime-accent",
+                compact ? "text-sm uppercase tracking-[0.08em]" : "text-lg",
+              ].join(" ")}
             >
               {children}
             </h3>
           ),
           h4: ({ children }) => (
-            <h4 className="font-display text-base font-semibold text-white">
+            <h4
+              id={makeHeadingId(children)}
+              className="scroll-mt-24 font-display text-base font-semibold text-white"
+            >
               {children}
             </h4>
           ),
@@ -55,9 +84,7 @@ export function MarkdownContent({
           strong: ({ children }) => (
             <strong className="font-semibold text-white">{children}</strong>
           ),
-          em: ({ children }) => (
-            <em className="text-white/90">{children}</em>
-          ),
+          em: ({ children }) => <em className="text-white/90">{children}</em>,
           ul: ({ children }) => (
             <ul className="ml-5 list-disc space-y-2">{children}</ul>
           ),
@@ -70,40 +97,94 @@ export function MarkdownContent({
             </li>
           ),
           blockquote: ({ children }) => (
-            <blockquote className="border-l-2 border-lime-accent/60 pl-4 text-white/80">
+            <blockquote className="rounded-r-xl border-l-2 border-lime-accent/70 bg-lime-accent/[0.05] py-3 pl-4 pr-4 text-white/80">
               {children}
             </blockquote>
           ),
-          code: ({ className, children, ...props }) => {
-            const inline = !className?.includes("language-");
+          code: ({ className: codeClassName, children, ...props }) => {
+            const inline = !codeClassName?.includes("language-");
             return inline ? (
               <code
                 {...props}
-                className="rounded bg-white/6 px-1.5 py-0.5 font-mono text-[0.9em] text-lime-accent"
+                className="rounded-md border border-white/10 bg-white/[0.05] px-1.5 py-0.5 font-mono text-[0.9em] text-lime-accent"
               >
                 {children}
               </code>
             ) : (
               <code
                 {...props}
-                className="block overflow-x-auto rounded-xl border border-white/10 bg-black/20 p-4 font-mono text-sm leading-6 text-white/90"
+                className="block overflow-x-auto font-mono text-sm leading-7 text-white/90"
               >
                 {children}
               </code>
             );
           },
-          pre: ({ children }) => <pre className="overflow-x-auto">{children}</pre>,
+          pre: ({ children }) => (
+            <pre className="overflow-x-auto rounded-2xl border border-white/10 bg-[#031613] p-4 shadow-inner">
+              {children}
+            </pre>
+          ),
+          table: ({ children }) => (
+            <div className="overflow-x-auto rounded-2xl border border-white/10">
+              <table className="w-full min-w-[620px] border-collapse text-left text-small">
+                {children}
+              </table>
+            </div>
+          ),
+          thead: ({ children }) => (
+            <thead className="bg-white/[0.04] text-text-primary">{children}</thead>
+          ),
+          th: ({ children }) => (
+            <th className="border-b border-white/10 px-4 py-3 font-semibold">{children}</th>
+          ),
+          td: ({ children }) => (
+            <td className="border-b border-white/[0.06] px-4 py-3 align-top text-text-secondary">
+              {children}
+            </td>
+          ),
+          tr: ({ children }) => (
+            <tr className="transition-colors hover:bg-white/[0.025]">{children}</tr>
+          ),
           a: ({ href, children }) => (
             <a
               href={href}
               target={href?.startsWith("http") ? "_blank" : undefined}
               rel={href?.startsWith("http") ? "noreferrer" : undefined}
-              className="font-medium text-lime-accent underline decoration-lime-accent/30 underline-offset-4 hover:decoration-lime-accent"
+              className="font-medium text-lime-accent underline decoration-lime-accent/30 underline-offset-4 transition-colors hover:decoration-lime-accent"
             >
               {children}
             </a>
           ),
+          img: ({ src, alt }) =>
+            src ? (
+              <figure className="my-8 overflow-hidden rounded-2xl border border-white/10 bg-bg-card">
+                <img
+                  src={src}
+                  alt={alt || ""}
+                  loading="lazy"
+                  className="max-h-[720px] w-full object-contain"
+                />
+                {alt ? (
+                  <figcaption className="border-t border-white/10 px-4 py-3 text-center text-caption text-text-muted">
+                    {alt}
+                  </figcaption>
+                ) : null}
+              </figure>
+            ) : null,
+          input: ({ type, checked, ...props }) =>
+            type === "checkbox" ? (
+              <input
+                {...props}
+                type="checkbox"
+                checked={checked}
+                disabled
+                className="mr-2 accent-lime-accent"
+              />
+            ) : null,
           hr: () => <hr className="border-white/10" />,
+          del: ({ children }) => (
+            <del className="text-text-muted decoration-white/30">{children}</del>
+          ),
         }}
       >
         {children}
