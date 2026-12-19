@@ -111,13 +111,34 @@ export function getArticles(params?: {
   return apiFetch<Article[]>("/articles" + (query ? "?" + query : ""));
 }
 
+function normalizeRouteSlug(value: string): string {
+  let decoded = value;
+  // Next.js can provide an already-percent-encoded dynamic segment when the
+  // original slug contains spaces, &, unicode, etc. Decode once before
+  // encoding for the backend request so we never double-encode a slug.
+  for (let i = 0; i < 2; i += 1) {
+    try {
+      const next = decodeURIComponent(decoded);
+      if (next === decoded) break;
+      decoded = next;
+    } catch {
+      break;
+    }
+  }
+  return decoded;
+}
+
 export function getArticle(slug: string) {
-  return apiFetch<Article>("/articles/" + encodeURIComponent(slug));
+  return apiFetch<Article>(
+    "/articles/" + encodeURIComponent(normalizeRouteSlug(slug)),
+  );
 }
 
 export function getRelatedArticles(slug: string) {
   return apiFetch<Article[]>(
-    "/articles/" + encodeURIComponent(slug) + "/related",
+    "/articles/" +
+      encodeURIComponent(normalizeRouteSlug(slug)) +
+      "/related",
   );
 }
 
