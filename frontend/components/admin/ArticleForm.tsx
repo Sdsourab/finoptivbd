@@ -6,6 +6,17 @@ import { adminApi } from "@/lib/adminApi";
 import type { Article, ContentType } from "@/lib/types";
 import { ImageUpload } from "./ImageUpload";
 
+function slugify(value: string): string {
+  return value
+    .normalize("NFKC")
+    .trim()
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^\\p{L}\\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "")
+    .replace(/-{2,}/g, "-");
+}
+
 type FormState = {
   content_type: ContentType;
   title: string;
@@ -43,6 +54,7 @@ function toFormState(a?: Article): FormState {
 export function ArticleForm({ initial }: { initial?: Article }) {
   const router = useRouter();
   const [form, setForm] = useState<FormState>(toFormState(initial));
+  const [slugTouched, setSlugTouched] = useState(Boolean(initial?.slug));
   const [isExternal, setIsExternal] = useState(Boolean(initial?.external_url));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -123,17 +135,35 @@ export function ArticleForm({ initial }: { initial?: Article }) {
 
       <label className={labelClass}>
         Title
-        <input value={form.title} onChange={(e) => set("title", e.target.value)} required className={inputClass} />
+        <input
+          value={form.title}
+          onChange={(e) => {
+            const title = e.target.value;
+            setForm((current) => ({
+              ...current,
+              title,
+              ...(slugTouched ? {} : { slug: slugify(title) }),
+            }));
+          }}
+          required
+          className={inputClass}
+        />
       </label>
 
       <label className={labelClass}>
         Slug
         <input
           value={form.slug}
-          onChange={(e) => set("slug", e.target.value)}
+          onChange={(e) => {
+            setSlugTouched(true);
+            set("slug", e.target.value);
+          }}
           required
           className={`${inputClass} font-mono`}
         />
+        <span className="mt-1 block text-caption text-text-muted">
+          Auto-generated from the title. You can edit it, but keep it short and URL-safe.
+        </span>
       </label>
 
       <label className={labelClass}>
