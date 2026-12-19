@@ -191,7 +191,7 @@ export function ArticleForm({ initial }: { initial?: Article }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    await save("published");
+    await save(form.status);
   }
 
   const checklist = [
@@ -547,8 +547,9 @@ export function ArticleForm({ initial }: { initial?: Article }) {
             {saving ? "Saving…" : "Save draft"}
           </button>
           <button
-            type="submit"
+            type="button"
             disabled={saving}
+            onClick={() => save("published")}
             className="rounded-xl bg-lime-accent px-5 py-2.5 text-small font-semibold text-deep-forest-green transition-colors hover:bg-lime-accent-hover disabled:opacity-60"
           >
             {saving ? "Publishing…" : "Publish"}
