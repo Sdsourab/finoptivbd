@@ -8,6 +8,9 @@ import { formatDate } from "@/lib/utils";
 import { ShareArticle } from "./ShareArticle";
 import { CoverVisual } from "./CoverVisual";
 import { MarkdownContent } from "./MarkdownContent";
+import { ArticleToc } from "./ArticleToc";
+import { ArticleProgress } from "./ArticleProgress";
+import { ArticleConversionCTA } from "./ArticleConversionCTA";
 
 const SECTIONS: { key: keyof Article; label: string }[] = [
   { key: "problem", label: "Problem" },
@@ -18,8 +21,12 @@ const SECTIONS: { key: keyof Article; label: string }[] = [
 ];
 
 export function CaseStudyLayout({ article }: { article: Article }) {
+  const body = article.body_markdown || "";
+
   return (
     <article>
+      {body ? <ArticleProgress /> : null}
+
       <div className="mb-8 overflow-hidden rounded-2xl border border-white/10 shadow-[0_22px_70px_rgba(0,0,0,0.2)]">
         <CoverVisual
           src={article.cover_image_url}
@@ -51,57 +58,78 @@ export function CaseStudyLayout({ article }: { article: Article }) {
 
         <p className="mt-4 text-caption text-text-muted">
           Published {formatDate(article.published_at)}
+          {article.updated_at &&
+          article.published_at &&
+          new Date(article.updated_at).getTime() > new Date(article.published_at).getTime() + 60_000
+            ? " · Updated " + formatDate(article.updated_at)
+            : ""}
         </p>
       </header>
 
       <ShareArticle
         title={article.title}
-        path={
-          "/" +
-          (article.content_type === "case_study" ? "work" : "writing") +
-          "/" +
-          article.slug
-        }
+        path={"/work/" + article.slug}
       />
 
-      {article.external_url && (
-        <div className="mt-8">
+      {article.external_url ? (
+        <div className="mt-8 space-y-8">
           <ExternalArticleCTA url={article.external_url} />
+          <ArticleConversionCTA />
         </div>
-      )}
+      ) : null}
 
-      {article.stats.length > 0 && (
+      {article.stats.length > 0 ? (
         <div className="mt-8">
           <StatStrip stats={article.stats} />
         </div>
-      )}
+      ) : null}
 
-      <div className="mt-12 space-y-12">
-        {SECTIONS.map(({ key, label }) => {
-          const value = article[key];
-          if (!value || typeof value !== "string") return null;
-
-          return (
-            <section
-              key={key}
-              className="rounded-2xl border border-white/10 bg-bg-card/55 p-6 md:p-8"
-            >
-              <div className="flex items-center gap-3">
-                <span className="h-7 w-1 rounded-full bg-lime-accent" />
-                <h2 className="font-display text-display-4 font-semibold text-white">
-                  {label}
-                </h2>
-              </div>
-              <div className="mt-5">
-                <MarkdownContent>{value}</MarkdownContent>
-              </div>
-            </section>
-          );
-        })}
-      </div>
-
-      {!article.external_url && (
+      {!article.external_url ? (
         <>
+          <div className="mt-12 space-y-12">
+            {SECTIONS.map(({ key, label }) => {
+              const value = article[key];
+              if (!value || typeof value !== "string") return null;
+
+              return (
+                <section
+                  key={key}
+                  className="rounded-2xl border border-white/10 bg-bg-card/55 p-6 md:p-8"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="h-7 w-1 rounded-full bg-lime-accent" />
+                    <h2 className="font-display text-display-4 font-semibold text-white">
+                      {label}
+                    </h2>
+                  </div>
+                  <div className="mt-5">
+                    <MarkdownContent>{value}</MarkdownContent>
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+
+          {body ? (
+            <div className="mt-12 space-y-8">
+              <ArticleToc markdown={body} />
+              <section
+                aria-labelledby="detailed-analysis"
+                className="rounded-2xl border border-white/10 bg-bg-card/40 p-6 md:p-8"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="h-7 w-1 rounded-full bg-lime-accent" />
+                  <h2 id="detailed-analysis" className="font-display text-display-4 font-semibold text-white">
+                    Detailed Analysis
+                  </h2>
+                </div>
+                <div className="mt-6">
+                  <MarkdownContent className="article-body">{body}</MarkdownContent>
+                </div>
+              </section>
+            </div>
+          ) : null}
+
           <div className="mt-10">
             <ReproducibilityBadge article={article} />
           </div>
@@ -110,8 +138,12 @@ export function CaseStudyLayout({ article }: { article: Article }) {
             <RunItYourselfButton article={article} />
             <DownloadRequestButton article={article} />
           </div>
+
+          <div className="mt-12">
+            <ArticleConversionCTA />
+          </div>
         </>
-      )}
+      ) : null}
     </article>
   );
 }
