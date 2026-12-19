@@ -4,15 +4,11 @@ import { CaseStudyLayout } from "@/components/CaseStudyLayout";
 import { ContactSidebar } from "@/components/ContactSidebar";
 import { RelatedContent } from "@/components/RelatedContent";
 import { getArticle, getArticles, getRelatedArticles } from "@/lib/api";
+import { SITE_URL } from "@/lib/constants";
+import { stripMarkdown } from "@/lib/markdown";
 
 function socialExcerpt(value: string): string {
-  const clean = value
-    .replace(/[#>*_~]/g, "")
-    .replace(/\\s+/g, " ")
-    .trim();
-
-  if (clean.length <= 150) return clean;
-  return clean.slice(0, 147).trimEnd() + "...";
+  return stripMarkdown(value).slice(0, 180).trimEnd() + (stripMarkdown(value).length > 180 ? "..." : "");
 }
 
 export const revalidate = 15;
@@ -38,11 +34,13 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     return {
       title: article.title,
       description,
+      alternates: { canonical: "/work/" + article.slug },
       openGraph: {
         type: "article",
         siteName: "Finoptiv",
         title: article.title,
         description,
+        url: SITE_URL + "/work/" + article.slug,
         images: [
           {
             url: image,
@@ -74,9 +72,38 @@ export default async function CaseStudyPage({ params }: { params: { slug: string
   if (!article || article.content_type !== "case_study") notFound();
 
   const related = await getRelatedArticles(params.slug).catch(() => []);
+  const image = article.cover_image_url || SITE_URL + "/api/og/" + article.slug;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: article.title,
+    description: socialExcerpt(article.excerpt),
+    image: [image],
+    datePublished: article.published_at || article.created_at,
+    dateModified: article.updated_at,
+    articleSection: "Case Study",
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": SITE_URL + "/work/" + article.slug,
+    },
+    author: {
+      "@type": "Person",
+      name: "Sourav Dey Soptom",
+      url: SITE_URL + "/about",
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "Finoptiv",
+      url: SITE_URL,
+    },
+  };
 
   return (
     <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-4 py-16 md:px-6 lg:grid-cols-[1fr_320px]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <div className="space-y-16">
         <CaseStudyLayout article={article} />
         <RelatedContent articles={related} />
