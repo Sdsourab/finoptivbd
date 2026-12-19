@@ -27,14 +27,6 @@
       }
     },
     {
-      "source": "/work/:slug",
-      "destination": "/work?slug=:slug"
-    },
-    {
-      "source": "/writing/:slug",
-      "destination": "/writing?slug=:slug"
-    },
-    {
       "source": "/(.*)",
       "destination": {
         "service": "frontend"
