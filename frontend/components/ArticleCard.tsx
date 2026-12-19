@@ -6,7 +6,8 @@ import { CoverVisual } from "./CoverVisual";
 import { MarkdownContent } from "./MarkdownContent";
 
 export function ArticleCard({ article }: { article: Article }) {
-  const href = `/${article.content_type === "case_study" ? "work" : "writing"}/${article.slug}`;
+  const isCaseStudy = article.content_type === "case_study";
+  const href = "/" + (isCaseStudy ? "work" : "writing") + "/" + article.slug;
 
   return (
     <Link
@@ -26,13 +27,13 @@ export function ArticleCard({ article }: { article: Article }) {
       <CoverVisual
         src={article.cover_image_url}
         title={article.title}
-        label={article.content_type === "case_study" ? "Case Study" : "Writing"}
+        label={isCaseStudy ? "Case Study" : "Writing"}
       />
 
       <div className="flex flex-1 flex-col p-6">
         <div className="flex items-center justify-between gap-3">
           <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-lime-accent">
-            {article.content_type === "case_study" ? "Case Study" : "Writing"}
+            {isCaseStudy ? "Case Study" : "Writing"}
           </span>
           {article.reading_time_minutes ? (
             <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 font-mono text-[10px] text-text-muted">
@@ -54,7 +55,7 @@ export function ArticleCard({ article }: { article: Article }) {
             {formatDate(article.published_at)}
           </span>
           <span className="inline-flex items-center gap-1.5 text-caption font-semibold text-white/70 transition-colors group-hover:text-white">
-            Open case study
+            Open {isCaseStudy ? "case study" : "article"}
             <ArrowUpRight size={14} aria-hidden />
           </span>
         </div>
