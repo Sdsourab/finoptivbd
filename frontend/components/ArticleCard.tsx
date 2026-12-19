@@ -1,8 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { ArrowUpRight, ExternalLink } from "lucide-react";
 import type { Article } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
+import { CoverVisual } from "./CoverVisual";
+import { MarkdownContent } from "./MarkdownContent";
 
 export function ArticleCard({ article }: { article: Article }) {
   const href = `/${article.content_type === "case_study" ? "work" : "writing"}/${article.slug}`;
@@ -10,38 +11,53 @@ export function ArticleCard({ article }: { article: Article }) {
   return (
     <Link
       href={href}
-      className="group relative flex flex-col overflow-hidden rounded-lg border border-white/8 bg-bg-card transition-colors hover:bg-bg-hover"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-bg-card/90 shadow-[0_18px_55px_rgba(0,0,0,0.18)] transition-all duration-300 hover:-translate-y-1 hover:border-lime-accent/35 hover:bg-bg-hover hover:shadow-[0_24px_70px_rgba(0,0,0,0.25)]"
     >
       {article.external_url && (
         <span
           title="Full piece hosted elsewhere"
-          className="absolute right-3 top-3 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-bg-main/80 text-lime-accent backdrop-blur-glass"
+          className="absolute right-4 top-4 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-bg-main/75 text-lime-accent backdrop-blur-md"
         >
           <ExternalLink size={14} aria-hidden />
           <span className="sr-only">Links to an external site</span>
         </span>
       )}
-      {article.cover_image_url && (
-        <div className="relative aspect-[16/9] w-full overflow-hidden bg-bg-main">
-          <Image
-            src={article.cover_image_url}
-            alt=""
-            fill
-            sizes="(min-width: 768px) 33vw, 100vw"
-            className="object-cover"
-          />
+
+      <CoverVisual
+        src={article.cover_image_url}
+        title={article.title}
+        label={article.content_type === "case_study" ? "Case Study" : "Writing"}
+      />
+
+      <div className="flex flex-1 flex-col p-6">
+        <div className="flex items-center justify-between gap-3">
+          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-lime-accent">
+            {article.content_type === "case_study" ? "Case Study" : "Writing"}
+          </span>
+          {article.reading_time_minutes ? (
+            <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 font-mono text-[10px] text-text-muted">
+              {article.reading_time_minutes} min read
+            </span>
+          ) : null}
         </div>
-      )}
-      <div className="flex flex-1 flex-col gap-3 p-6">
-        <span className="font-mono text-caption uppercase tracking-wide text-text-muted">
-          {article.content_type === "case_study" ? "Case Study" : "Writing"}
-          {article.reading_time_minutes ? ` · ${article.reading_time_minutes} min read` : ""}
-        </span>
-        <h3 className="font-display text-display-4 font-medium leading-snug text-text-primary group-hover:text-lime-accent">
+
+        <h3 className="mt-4 font-display text-2xl font-semibold leading-tight text-text-primary transition-colors group-hover:text-lime-accent">
           {article.title}
         </h3>
-        <p className="text-small text-text-secondary">{article.excerpt}</p>
-        <span className="mt-auto pt-2 text-caption text-text-muted">{formatDate(article.published_at)}</span>
+
+        <div className="mt-4 line-clamp-4">
+          <MarkdownContent compact>{article.excerpt}</MarkdownContent>
+        </div>
+
+        <div className="mt-auto flex items-center justify-between gap-4 pt-6">
+          <span className="text-caption text-text-muted">
+            {formatDate(article.published_at)}
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-caption font-semibold text-white/70 transition-colors group-hover:text-white">
+            Open case study
+            <ArrowUpRight size={14} aria-hidden />
+          </span>
+        </div>
       </div>
     </Link>
   );
