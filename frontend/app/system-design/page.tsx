@@ -129,9 +129,9 @@ export default function SystemDesignPage() {
           <p className="font-mono text-xs uppercase tracking-[0.18em] text-text-muted">05 / Performance</p>
           <h2 className="mt-2 font-display text-xl font-semibold">Cache the common path</h2>
           <p className="mt-3 text-small leading-relaxed text-text-secondary">
-            Public content uses Next.js Incremental Static Regeneration with a 60-second revalidation window. API responses
-            also carry short cache headers. Fonts are bundled with next/font and the retro illustration components are
-            loaded only by the pages that use them.
+            Article and catalogue pages use Next.js Incremental Static Regeneration (60-second revalidation) with short
+            API cache headers, while filterable index pages render dynamically. Fonts (Space Grotesk, Inter, JetBrains
+            Mono) are self-hosted via next/font/google, and brand assets are served locally as optimized WebP files.
           </p>
         </article>
         <article className="rounded-lg border border-white/10 bg-bg-card p-5">

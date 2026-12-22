@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
 import type { Article } from "@/lib/types";
+import { stripMarkdown } from "@/lib/markdown";
 import { formatDate } from "@/lib/utils";
 import { CoverVisual } from "./CoverVisual";
-import { MarkdownContent } from "./MarkdownContent";
 
 export function ArticleCard({ article }: { article: Article }) {
   const isCaseStudy = article.content_type === "case_study";
-  const href = "/" + (isCaseStudy ? "work" : "writing") + "/" + article.slug;
+  const href = `/${isCaseStudy ? "work" : "writing"}/${encodeURIComponent(article.slug)}`;
+  const plainExcerpt = stripMarkdown(article.excerpt);
 
   return (
     <Link
@@ -46,9 +47,9 @@ export function ArticleCard({ article }: { article: Article }) {
           {article.title}
         </h3>
 
-        <div className="mt-4 line-clamp-4">
-          <MarkdownContent compact>{article.excerpt}</MarkdownContent>
-        </div>
+        <p className="mt-4 line-clamp-3 text-small leading-6 text-text-secondary">
+          {plainExcerpt}
+        </p>
 
         <div className="mt-auto flex items-center justify-between gap-4 pt-6">
           <span className="text-caption text-text-muted">

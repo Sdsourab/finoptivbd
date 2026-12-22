@@ -1,12 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import type { GalleryItem } from "@/lib/types";
 
 export function GalleryGrid({ items }: { items: GalleryItem[] }) {
   const [active, setActive] = useState<GalleryItem | null>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setActive(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [active]);
 
   return (
     <>
@@ -21,7 +35,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={item.image_url}
-              alt={item.caption || ""}
+              alt={item.caption || "Gallery visual"}
               loading="lazy"
               className="block h-auto w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />
@@ -44,6 +58,7 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
         >
           <button
             type="button"
+            autoFocus
             onClick={() => setActive(null)}
             aria-label="Close"
             className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-bg-card text-text-primary"
@@ -52,12 +67,16 @@ export function GalleryGrid({ items }: { items: GalleryItem[] }) {
           </button>
           <div className="max-h-[85vh] max-w-3xl" onClick={(e) => e.stopPropagation()}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={active.image_url} alt={active.caption || ""} className="max-h-[75vh] w-auto rounded-lg" />
+            <img
+              src={active.image_url}
+              alt={active.caption || "Gallery visual"}
+              className="max-h-[75vh] w-auto rounded-lg"
+            />
             <div className="mt-3 flex items-center justify-between gap-4">
               {active.caption && <p className="text-small text-text-secondary">{active.caption}</p>}
               {active.related_article_slug && (
                 <Link
-                  href={`/work/${active.related_article_slug}`}
+                  href={`/work/${encodeURIComponent(active.related_article_slug)}`}
                   className="shrink-0 text-small text-lime-accent hover:underline"
                 >
                   View case study →

@@ -1,11 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { HireMeButton } from "./HireMeButton";
-
-const LOGO_URL =
-  "https://raw.githubusercontent.com/Sdsourab/finoptivbd/main/frontend/public/logo-wordmark-white.png";
 
 const NAV_LINKS = [
   { href: "/work", label: "Work" },
@@ -23,13 +21,12 @@ export function Navbar() {
       <header className="sticky top-0 z-40 border-b border-white/5 bg-bg-main/95 backdrop-blur-glass">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-6">
           <Link href="/" className="flex items-center" aria-label="Finoptiv home">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={LOGO_URL}
+            <Image
+              src="/logo-wordmark-white.png"
               alt="Finoptiv"
               width={161}
               height={32}
-              fetchPriority="high"
+              priority
               className="h-7 w-auto md:h-8"
             />
           </Link>

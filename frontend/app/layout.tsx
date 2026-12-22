@@ -1,8 +1,39 @@
 import type { Metadata } from "next";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { GITHUB_URL, LINKEDIN_URL, OWNER_EMAIL, SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, SITE_URL } from "@/lib/constants";
+import {
+  GITHUB_URL,
+  LINKEDIN_URL,
+  OWNER_EMAIL,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TAGLINE,
+  SITE_URL,
+} from "@/lib/constants";
+import { safeJsonLd } from "@/lib/jsonLd";
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-body",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-mono",
+  display: "swap",
+});
 
 const sameAs = [GITHUB_URL, LINKEDIN_URL].filter(Boolean) as string[];
 
@@ -15,7 +46,7 @@ const jsonLd = {
       url: SITE_URL,
       logo: `${SITE_URL}/logo-icon-square.png`,
       description: SITE_DESCRIPTION,
-      email: OWNER_EMAIL,
+      ...(OWNER_EMAIL ? { email: OWNER_EMAIL } : {}),
       sameAs,
     },
     {
@@ -102,14 +133,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html
+      lang="en"
+      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+    >
       <body className="flex min-h-screen flex-col bg-bg-main font-body text-text-primary">
         <Navbar />
         <main className="flex-1 pb-20 md:pb-0">{children}</main>
         <Footer />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
         />
       </body>
     </html>

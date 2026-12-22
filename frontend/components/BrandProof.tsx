@@ -1,9 +1,4 @@
-const WORDMARK =
-  "https://raw.githubusercontent.com/Sdsourab/finoptivbd/main/docs/brand-assets/29406.png";
-const BRAND_01 =
-  "https://raw.githubusercontent.com/Sdsourab/finoptivbd/main/docs/brand-assets/29407.png";
-const BRAND_02 =
-  "https://raw.githubusercontent.com/Sdsourab/finoptivbd/main/docs/brand-assets/29408.png";
+import Image from "next/image";
 
 export function BrandProof() {
   return (
@@ -20,53 +15,49 @@ export function BrandProof() {
 
       <div className="mt-10 grid gap-5 lg:grid-cols-[1.25fr_0.875fr]">
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-white p-6 shadow-signature md:p-10">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={WORDMARK}
+          <Image
+            src="/brand/wordmark-light.webp"
             alt="Finoptiv wordmark"
-            width={2243}
-            height={701}
-            className="w-full object-contain"
-            loading="lazy"
+            width={1400}
+            height={438}
+            sizes="(min-width: 1024px) 620px, 100vw"
+            className="h-auto w-full object-contain"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-5">
           <div className="overflow-hidden rounded-2xl border border-white/10 bg-bg-card p-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={BRAND_01}
-              alt="Finoptiv branded visual system sample"
-              width={1536}
-              height={1024}
+            <Image
+              src="/brand/sample-01.webp"
+              alt="Finoptiv analytics dashboard visual sample"
+              width={1000}
+              height={667}
+              sizes="(min-width: 1024px) 240px, 50vw"
               className="h-full w-full object-cover"
-              loading="lazy"
             />
           </div>
 
           <div className="overflow-hidden rounded-2xl border border-white/10 bg-bg-card p-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={BRAND_02}
-              alt="Finoptiv branded visual system sample"
-              width={1536}
-              height={1024}
+            <Image
+              src="/brand/sample-02.webp"
+              alt="Finoptiv branded research visual sample"
+              width={1000}
+              height={667}
+              sizes="(min-width: 1024px) 240px, 50vw"
               className="h-full w-full object-cover"
-              loading="lazy"
             />
           </div>
         </div>
       </div>
 
       <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-bg-card p-2 shadow-signature">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src="/proof-wall.webp"
           alt="Finoptiv analytics dashboards, charts, research visuals, and business communication examples"
           width={1200}
           height={420}
+          sizes="(min-width: 1024px) 1136px, 100vw"
           className="h-auto w-full rounded-xl object-cover"
-          loading="lazy"
         />
       </div>
     </section>

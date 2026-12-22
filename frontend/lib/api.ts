@@ -21,11 +21,32 @@ export class ApiError extends Error {
   }
 }
 
+export function extractErrorMessage(body: unknown, fallback: string): string {
+  if (!body || typeof body !== "object") return fallback;
+  const detail = (body as { detail?: unknown }).detail;
+  if (typeof detail === "string" && detail.trim()) return detail;
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((entry) => {
+        if (typeof entry === "string") return entry;
+        if (entry && typeof entry === "object" && "msg" in entry) {
+          const loc = Array.isArray((entry as { loc?: unknown }).loc)
+            ? (entry as { loc: unknown[] }).loc.filter((part) => part !== "body").join(".")
+            : "";
+          const msg = String((entry as { msg: unknown }).msg);
+          return loc ? `${loc}: ${msg}` : msg;
+        }
+        return "";
+      })
+      .filter(Boolean);
+    if (messages.length > 0) return messages.join("; ");
+  }
+  return fallback;
+}
+
 function apiBase(): string {
-  // Browser: same-origin public route.
   if (typeof window !== "undefined") return "/api/backend";
 
-  // Server Components: use Vercel's private service binding first.
   const backendBase =
     process.env.BACKEND_URL ||
     process.env.API_INTERNAL_URL ||
@@ -33,62 +54,53 @@ function apiBase(): string {
 
   if (backendBase) {
     const trimmed = backendBase.replace(/\/+$/, "");
-    return trimmed.endsWith("/api/backend")
-      ? trimmed
-      : trimmed + "/api/backend";
+    return trimmed.endsWith("/api/backend") ? trimmed : trimmed + "/api/backend";
   }
 
-  const origin =
-    process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL.replace(/^https?:\/\//, "")
-      : process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const host =
+    process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+      ? process.env.VERCEL_URL
+      : process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+
+  const origin = host
+    ? "https://" + host.replace(/^https?:\/\//, "")
+    : process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
   return origin.replace(/\/$/, "") + "/api/backend";
 }
 
-async function apiFetch<T>(path: string): Promise<T> {
+async function apiFetch<T>(path: string, init?: { signal?: AbortSignal; revalidate?: number }): Promise<T> {
   const url = apiBase() + path;
 
   try {
     const res = await fetch(url, {
-      next: { revalidate: 15 },
+      signal: init?.signal,
+      next: { revalidate: init?.revalidate ?? 60 },
     });
 
     if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      let detail = "";
-
-      if (body) {
+      const text = await res.text().catch(() => "");
+      let parsed: unknown = null;
+      if (text) {
         try {
-          const parsed = JSON.parse(body) as { detail?: string };
-          detail = parsed.detail || "";
+          parsed = JSON.parse(text);
         } catch {
-          // Keep HTTP status as the useful diagnostic.
+          // Keep HTTP status fallback
         }
       }
-
-      const message = detail || "API " + path + " failed with status " + res.status;
-
-      console.error("[Finoptiv API]", {
-        path,
-        url,
-        status: res.status,
-        message,
-      });
-
+      const message = extractErrorMessage(parsed, `API ${path} failed with status ${res.status}`);
+      console.error("[Finoptiv API]", { path, status: res.status, message });
       throw new ApiError(path, res.status, message);
     }
 
     return (await res.json()) as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
-
+    if (error instanceof Error && error.name === "AbortError") throw error;
     console.error("[Finoptiv API] request failed", {
       path,
-      url,
       error: error instanceof Error ? error.message : String(error),
     });
-
     throw error;
   }
 }
@@ -98,24 +110,32 @@ export function getArticles(params?: {
   category?: string;
   methodology?: string;
   page?: number;
+  limit?: number;
 }) {
   const qs = new URLSearchParams();
-
   if (params?.content_type) qs.set("content_type", params.content_type);
   if (params?.category) qs.set("category", params.category);
   if (params?.methodology) qs.set("methodology", params.methodology);
   if (params?.page) qs.set("page", String(params.page));
+  if (params?.limit) qs.set("limit", String(params.limit));
 
   const query = qs.toString();
-
   return apiFetch<Article[]>("/articles" + (query ? "?" + query : ""));
+}
+
+export async function getAllPublishedArticles(): Promise<Article[]> {
+  const pageSize = 50;
+  const collected: Article[] = [];
+  for (let page = 1; page <= 20; page += 1) {
+    const batch = await getArticles({ page, limit: pageSize });
+    collected.push(...batch);
+    if (batch.length < pageSize) break;
+  }
+  return collected;
 }
 
 function normalizeRouteSlug(value: string): string {
   let decoded = value;
-  // Next.js can provide an already-percent-encoded dynamic segment when the
-  // original slug contains spaces, &, unicode, etc. Decode once before
-  // encoding for the backend request so we never double-encode a slug.
   for (let i = 0; i < 2; i += 1) {
     try {
       const next = decodeURIComponent(decoded);
@@ -129,16 +149,12 @@ function normalizeRouteSlug(value: string): string {
 }
 
 export function getArticle(slug: string) {
-  return apiFetch<Article>(
-    "/articles/" + encodeURIComponent(normalizeRouteSlug(slug)),
-  );
+  return apiFetch<Article>("/articles/" + encodeURIComponent(normalizeRouteSlug(slug)));
 }
 
 export function getRelatedArticles(slug: string) {
   return apiFetch<Article[]>(
-    "/articles/" +
-      encodeURIComponent(normalizeRouteSlug(slug)) +
-      "/related",
+    "/articles/" + encodeURIComponent(normalizeRouteSlug(slug)) + "/related",
   );
 }
 
@@ -166,18 +182,13 @@ export function getGallery() {
   return apiFetch<GalleryItem[]>("/gallery");
 }
 
-export function searchArticles(q: string) {
+export function searchArticles(q: string, signal?: AbortSignal) {
   const query = q.trim();
-
   if (query.length < 2) return Promise.resolve<Article[]>([]);
-
-  return apiFetch<Article[]>("/search?q=" + encodeURIComponent(query));
+  return apiFetch<Article[]>("/search?q=" + encodeURIComponent(query), { signal });
 }
 
-export async function requestDownload(
-  articleId: string,
-  email: string,
-): Promise<void> {
+export async function requestDownload(articleId: string, email: string): Promise<void> {
   const res = await fetch(apiBase() + "/download-requests", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -188,14 +199,11 @@ export async function requestDownload(
   });
 
   if (!res.ok) {
-    const body = await res.json().catch(
-      () => ({}) as { detail?: string },
-    );
-
+    const body = await res.json().catch(() => null);
     throw new ApiError(
       "/download-requests",
       res.status,
-      body.detail || "Request failed.",
+      extractErrorMessage(body, "Request failed. Please try again."),
     );
   }
 }

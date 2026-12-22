@@ -20,7 +20,7 @@ export function ArticleTable() {
   }, []);
 
   function publicPath(a: Article) {
-    return "/" + (a.content_type === "case_study" ? "work" : "writing") + "/" + a.slug;
+    return `/${a.content_type === "case_study" ? "work" : "writing"}/${encodeURIComponent(a.slug)}`;
   }
 
   async function publishArticle(article: Article) {
@@ -61,11 +61,15 @@ export function ArticleTable() {
   async function handleDelete(id: string) {
     if (!confirm("Delete this article? This can't be undone.")) return;
 
+    setBusyId(id);
+    setError(null);
     try {
       await adminApi.deleteArticle(id);
       setArticles((prev) => (prev ? prev.filter((a) => a.id !== id) : prev));
     } catch (e) {
-      alert(e instanceof Error ? e.message : "Delete failed.");
+      setError(e instanceof Error ? e.message : "Delete failed.");
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -126,16 +130,17 @@ export function ArticleTable() {
                 </>
               )}
 
-              <Link href={"/admin/articles/" + a.id} className="text-lime-accent hover:underline">
+              <Link href={`/admin/articles/${encodeURIComponent(a.id)}`} className="text-lime-accent hover:underline">
                 Edit
               </Link>
 
               <button
                 type="button"
+                disabled={isBusy}
                 onClick={() => handleDelete(a.id)}
-                className="text-error hover:underline"
+                className="text-error hover:underline disabled:opacity-60"
               >
-                Delete
+                {isBusy ? "Deleting…" : "Delete"}
               </button>
             </div>
           </div>

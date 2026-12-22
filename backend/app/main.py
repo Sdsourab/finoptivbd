@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter, Depends, FastAPI, HTTPException
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from supabase import Client
 
@@ -15,7 +15,7 @@ API_PREFIX = "/api/backend"
 
 app = FastAPI(
     title="Finoptiv API",
-    version="0.2.0",
+    version="0.3.0",
     docs_url=f"{API_PREFIX}/docs",
     openapi_url=f"{API_PREFIX}/openapi.json",
 )
@@ -23,10 +23,21 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    if request.url.path.startswith(f"{API_PREFIX}/admin"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
 
 api_router = APIRouter(prefix=API_PREFIX)
 api_router.include_router(articles.router)
@@ -43,11 +54,7 @@ api_router.include_router(admin.router)
 
 @api_router.get("/health", tags=["meta"])
 def health(supabase: Client = Depends(get_supabase)):
-    """Readiness check that verifies real database connectivity.
-
-    The keep-alive workflow calls this route. A no-op health response would
-    keep Vercel warm but would not count as database activity for Supabase.
-    """
+    """Readiness check that verifies real database connectivity."""
     try:
         supabase.table("methodologies").select("id").limit(1).execute()
     except Exception as exc:

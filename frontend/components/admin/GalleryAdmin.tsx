@@ -7,15 +7,25 @@ import { ImageUpload } from "./ImageUpload";
 
 export function GalleryAdmin() {
   const [items, setItems] = useState<GalleryItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState("");
   const [caption, setCaption] = useState("");
   const [relatedSlug, setRelatedSlug] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function refresh() {
-    adminApi.listGallery().then(setItems).catch(() => setItems([]));
+    setLoading(true);
+    setLoadError(null);
+    adminApi
+      .listGallery()
+      .then(setItems)
+      .catch((err) => setLoadError(err instanceof Error ? err.message : "Failed to load gallery."))
+      .finally(() => setLoading(false));
   }
+
   useEffect(refresh, []);
 
   async function handleAdd(e: React.FormEvent) {
@@ -26,12 +36,13 @@ export function GalleryAdmin() {
     }
     setSaving(true);
     setError(null);
+    const nextOrder = items.reduce((max, item) => Math.max(max, item.sort_order), -1) + 1;
     try {
       await adminApi.createGalleryItem({
         image_url: imageUrl.trim(),
         caption: caption.trim() || null,
         related_article_slug: relatedSlug.trim() || null,
-        sort_order: items.length,
+        sort_order: nextOrder,
       });
       setImageUrl("");
       setCaption("");
@@ -46,11 +57,20 @@ export function GalleryAdmin() {
 
   async function handleDelete(id: string) {
     if (!confirm("Remove this image from the gallery?")) return;
-    await adminApi.deleteGalleryItem(id);
-    setItems((prev) => prev.filter((i) => i.id !== id));
+    setDeletingId(id);
+    setError(null);
+    try {
+      await adminApi.deleteGalleryItem(id);
+      setItems((prev) => prev.filter((i) => i.id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete image.");
+    } finally {
+      setDeletingId(null);
+    }
   }
 
-  const inputClass = "mt-1 w-full rounded-md border border-white/10 bg-bg-card px-3 py-2 text-body text-text-primary";
+  const inputClass =
+    "mt-1 w-full rounded-md border border-white/10 bg-bg-card px-3 py-2 text-body text-text-primary";
 
   return (
     <div className="space-y-10">
@@ -59,12 +79,18 @@ export function GalleryAdmin() {
         <ImageUpload value={imageUrl} onChange={setImageUrl} label="Image" />
         <label className="block text-small text-text-secondary">
           Caption (optional)
-          <input value={caption} onChange={(e) => setCaption(e.target.value)} className={inputClass} />
+          <input
+            value={caption}
+            maxLength={500}
+            onChange={(e) => setCaption(e.target.value)}
+            className={inputClass}
+          />
         </label>
         <label className="block text-small text-text-secondary">
           Related case study slug (optional)
           <input
             value={relatedSlug}
+            maxLength={200}
             onChange={(e) => setRelatedSlug(e.target.value)}
             placeholder="e.g. uni-sync"
             className={`${inputClass} font-mono`}
@@ -82,21 +108,41 @@ export function GalleryAdmin() {
 
       <div>
         <h2 className="font-display text-display-4 font-medium">All images ({items.length})</h2>
-        <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {items.map((item) => (
-            <div key={item.id} className="group relative overflow-hidden rounded-md border border-white/8">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={item.image_url} alt={item.caption || ""} className="aspect-square w-full object-cover" />
-              <button
-                type="button"
-                onClick={() => handleDelete(item.id)}
-                className="absolute inset-x-0 bottom-0 bg-bg-main/90 py-1.5 text-caption text-error opacity-0 transition-opacity group-hover:opacity-100"
+        {loading && <p className="mt-4 text-small text-text-muted">Loading…</p>}
+        {loadError && <p className="mt-4 text-small text-error">{loadError}</p>}
+        {!loading && !loadError && (
+          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            {items.map((item) => (
+              <div
+                key={item.id}
+                className="group relative overflow-hidden rounded-md border border-white/8 bg-bg-card"
               >
-                Delete
-              </button>
-            </div>
-          ))}
-        </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={item.image_url}
+                  alt={item.caption || "Gallery image"}
+                  className="aspect-square w-full object-cover"
+                />
+                {(item.caption || item.related_article_slug) && (
+                  <div className="space-y-0.5 p-2 text-caption text-text-muted">
+                    {item.caption && <p className="truncate text-text-secondary">{item.caption}</p>}
+                    {item.related_article_slug && (
+                      <p className="truncate font-mono">{item.related_article_slug}</p>
+                    )}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  disabled={deletingId === item.id}
+                  onClick={() => handleDelete(item.id)}
+                  className="w-full border-t border-white/10 bg-bg-main/95 py-1.5 text-caption text-error transition-opacity hover:bg-error/10 disabled:opacity-60 sm:opacity-100 sm:group-hover:opacity-100"
+                >
+                  {deletingId === item.id ? "Removing…" : "Delete"}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
