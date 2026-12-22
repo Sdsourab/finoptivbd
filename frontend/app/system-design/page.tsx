@@ -131,7 +131,7 @@ export default function SystemDesignPage() {
           <p className="mt-3 text-small leading-relaxed text-text-secondary">
             Article and catalogue pages use Next.js Incremental Static Regeneration (60-second revalidation) with short
             API cache headers, while filterable index pages render dynamically. Fonts (Space Grotesk, Inter, JetBrains
-            Mono) are self-hosted via next/font/google, and brand assets are served locally as optimized WebP files.
+            Mono) are self-hosted via next/font/local, and brand assets are served locally as optimized WebP files.
           </p>
         </article>
         <article className="rounded-lg border border-white/10 bg-bg-card p-5">

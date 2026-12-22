@@ -8,7 +8,7 @@ Finoptiv is a data-intelligence and research portfolio built with Next.js, FastA
 
 ## Architecture
 
-- `frontend/` — Next.js App Router, Tailwind CSS, self-hosted `next/font/google`, and local WebP brand assets
+- `frontend/` — Next.js App Router, Tailwind CSS, self-hosted `next/font/local`, and local WebP brand assets
 - `backend/` — FastAPI API deployed as a Vercel Python service
 - `supabase/` — ordered Postgres migrations, RLS policies, search/index hardening, and seed data
 - `vercel.json` — single Vercel Services deployment and same-domain API routing
