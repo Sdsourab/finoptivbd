@@ -1,10 +1,22 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, FileText, Bold, Heading2, List, Quote, Code2, Link2 } from "lucide-react";
+import {
+  Bold,
+  Code2,
+  Eye,
+  FileText,
+  Heading2,
+  Link2,
+  List,
+  Plus,
+  Quote,
+  Trash2,
+} from "lucide-react";
 import { adminApi } from "@/lib/adminApi";
-import type { Article, ContentType } from "@/lib/types";
+import { getCategories, getMethodologies } from "@/lib/api";
+import type { Article, Category, ContentType, Methodology } from "@/lib/types";
 import { ImageUpload } from "./ImageUpload";
 import { MarkdownContent } from "../MarkdownContent";
 
@@ -19,17 +31,28 @@ function slugify(value: string): string {
     .replace(/-{2,}/g, "-");
 }
 
+type StatDraft = {
+  label: string;
+  value: string;
+};
+
 type FormState = {
   content_type: ContentType;
   title: string;
   slug: string;
   excerpt: string;
   cover_image_url: string;
+  category_id: string;
+  methodology_id: string;
   problem: string;
   data_description: string;
   method: string;
   result: string;
   business_implication: string;
+  colab_url: string;
+  dataset_available: boolean;
+  notebook_available: boolean;
+  deterministic: boolean;
   body_markdown: string;
   external_url: string;
   status: "draft" | "published";
@@ -42,11 +65,17 @@ function toFormState(a?: Article): FormState {
     slug: a?.slug ?? "",
     excerpt: a?.excerpt ?? "",
     cover_image_url: a?.cover_image_url ?? "",
+    category_id: a?.category_id ?? "",
+    methodology_id: a?.methodology_id ?? "",
     problem: a?.problem ?? "",
     data_description: a?.data_description ?? "",
     method: a?.method ?? "",
     result: a?.result ?? "",
     business_implication: a?.business_implication ?? "",
+    colab_url: a?.colab_url ?? "",
+    dataset_available: a?.dataset_available ?? false,
+    notebook_available: a?.notebook_available ?? false,
+    deterministic: a?.deterministic ?? false,
     body_markdown: a?.body_markdown ?? "",
     external_url: a?.external_url ?? "",
     status: a?.status ?? "draft",
@@ -70,12 +99,22 @@ export function ArticleForm({ initial }: { initial?: Article }) {
   const router = useRouter();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [form, setForm] = useState<FormState>(toFormState(initial));
+  const [stats, setStats] = useState<StatDraft[]>(
+    initial?.stats?.map((s) => ({ label: s.label, value: s.value })) ?? [],
+  );
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [methodologies, setMethodologies] = useState<Methodology[]>([]);
   const [slugTouched, setSlugTouched] = useState(
     Boolean(initial?.slug && initial.slug !== slugify(initial.title)),
   );
   const [isExternal, setIsExternal] = useState(Boolean(initial?.external_url));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getCategories().then(setCategories).catch(() => setCategories([]));
+    getMethodologies().then(setMethodologies).catch(() => setMethodologies([]));
+  }, []);
 
   const analysisText = [
     form.problem,
@@ -113,12 +152,26 @@ export function ArticleForm({ initial }: { initial?: Article }) {
     });
   }
 
+  function addStat() {
+    setStats((current) => [...current, { label: "", value: "" }]);
+  }
+
+  function updateStat(index: number, key: keyof StatDraft, value: string) {
+    setStats((current) =>
+      current.map((item, idx) => (idx === index ? { ...item, [key]: value } : item)),
+    );
+  }
+
+  function removeStat(index: number) {
+    setStats((current) => current.filter((_, idx) => idx !== index));
+  }
+
   async function save(statusOverride: "draft" | "published" = form.status) {
     setSaving(true);
     setError(null);
 
     const title = form.title.trim();
-    const slug = form.slug.trim();
+    const slug = slugify(form.slug);
     const excerpt = form.excerpt.trim();
 
     if (!title || !slug || !excerpt) {
@@ -151,6 +204,14 @@ export function ArticleForm({ initial }: { initial?: Article }) {
       }
     }
 
+    const cleanedStats = stats
+      .map((s, idx) => ({
+        label: s.label.trim(),
+        value: s.value.trim(),
+        sort_order: idx,
+      }))
+      .filter((s) => s.label && s.value);
+
     try {
       const payload: Record<string, unknown> = {
         content_type: form.content_type,
@@ -158,6 +219,12 @@ export function ArticleForm({ initial }: { initial?: Article }) {
         slug,
         excerpt,
         cover_image_url: form.cover_image_url.trim() || null,
+        category_id: form.category_id || null,
+        methodology_id: form.methodology_id || null,
+        colab_url: form.colab_url.trim() || null,
+        dataset_available: form.dataset_available,
+        notebook_available: form.notebook_available,
+        deterministic: form.deterministic,
         status: statusOverride,
         external_url: isExternal && form.external_url.trim() ? form.external_url.trim() : null,
         reading_time_minutes: isExternal ? null : readingTime,
@@ -174,10 +241,23 @@ export function ArticleForm({ initial }: { initial?: Article }) {
         payload.body_markdown = form.body_markdown;
       }
 
-      if (initial) {
-        await adminApi.updateArticle(initial.id, payload);
-      } else {
-        await adminApi.createArticle(payload);
+      const saved = initial
+        ? await adminApi.updateArticle(initial.id, payload)
+        : await adminApi.createArticle(payload);
+
+      if (cleanedStats.length > 0 || (initial?.stats?.length ?? 0) > 0) {
+        try {
+          await adminApi.replaceArticleStats(saved.id, cleanedStats);
+        } catch (statsErr) {
+          setError(
+            `Article saved, but impact stats failed: ${
+              statsErr instanceof Error ? statsErr.message : "Unknown error"
+            }. Opening edit view to retry.`,
+          );
+          router.push(`/admin/articles/${encodeURIComponent(saved.id)}`);
+          router.refresh();
+          return;
+        }
       }
 
       router.push("/admin");
@@ -202,9 +282,14 @@ export function ArticleForm({ initial }: { initial?: Article }) {
     },
     { label: "Cover image", done: form.cover_image_url.trim().length > 0 },
     {
-      label: form.content_type === "case_study" ? "Business implication" : "Markdown body",
-      done:
-        form.content_type === "case_study"
+      label: isExternal
+        ? "External URL"
+        : form.content_type === "case_study"
+          ? "Business implication"
+          : "Markdown body",
+      done: isExternal
+        ? form.external_url.trim().length > 0
+        : form.content_type === "case_study"
           ? form.business_implication.trim().length > 0
           : form.body_markdown.trim().length > 0,
     },
@@ -227,7 +312,7 @@ export function ArticleForm({ initial }: { initial?: Article }) {
           </div>
         </div>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className={labelClass}>
             Content type
             <select
@@ -251,6 +336,38 @@ export function ArticleForm({ initial }: { initial?: Article }) {
               <option value="published">Published</option>
             </select>
           </label>
+
+          <label className={labelClass}>
+            Category
+            <select
+              value={form.category_id}
+              onChange={(e) => set("category_id", e.target.value)}
+              className={fieldClass}
+            >
+              <option value="">None</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className={labelClass}>
+            Methodology
+            <select
+              value={form.methodology_id}
+              onChange={(e) => set("methodology_id", e.target.value)}
+              className={fieldClass}
+            >
+              <option value="">None</option>
+              {methodologies.map((meth) => (
+                <option key={meth.id} value={meth.id}>
+                  {meth.name}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
 
@@ -267,6 +384,7 @@ export function ArticleForm({ initial }: { initial?: Article }) {
                 Title
                 <input
                   value={form.title}
+                  maxLength={240}
                   onChange={(e) => {
                     const title = e.target.value;
                     setForm((current) => ({
@@ -285,16 +403,18 @@ export function ArticleForm({ initial }: { initial?: Article }) {
                 Slug
                 <input
                   value={form.slug}
+                  maxLength={200}
                   onChange={(e) => {
                     setSlugTouched(true);
-                    set("slug", slugify(e.target.value));
+                    set("slug", e.target.value);
                   }}
+                  onBlur={() => set("slug", slugify(form.slug))}
                   required
                   className={fieldClass + " font-mono"}
                   placeholder="short-url-safe-slug"
                 />
                 <span className="mt-1 block text-caption text-text-muted">
-                  Keep it short. Public URL: /writing/... or /work/...
+                  Auto-formatted on blur. Public URL: /{form.content_type === "case_study" ? "work" : "writing"}/{slugify(form.slug) || "..."}
                 </span>
               </label>
 
@@ -302,6 +422,7 @@ export function ArticleForm({ initial }: { initial?: Article }) {
                 Excerpt
                 <textarea
                   value={form.excerpt}
+                  maxLength={1000}
                   onChange={(e) => set("excerpt", e.target.value)}
                   required
                   rows={3}
@@ -309,7 +430,7 @@ export function ArticleForm({ initial }: { initial?: Article }) {
                   placeholder="One short paragraph that makes people want to open the full piece."
                 />
                 <span className="mt-1 block text-caption text-text-muted">
-                  Recommended: 120–180 characters for search and social previews.
+                  Recommended: 120–180 characters for search and social previews ({form.excerpt.length} chars).
                 </span>
               </label>
 
@@ -353,40 +474,132 @@ export function ArticleForm({ initial }: { initial?: Article }) {
           </section>
 
           {!isExternal && form.content_type === "case_study" ? (
-            <section className="rounded-2xl border border-white/10 bg-bg-card/35 p-5 md:p-6">
-              <h2 className="font-display text-display-4 font-semibold text-white">Case study structure</h2>
-              <p className="mt-2 text-small leading-6 text-text-muted">
-                These sections turn the analysis into a clear business story. You can use Markdown inside every field.
-              </p>
+            <>
+              <section className="rounded-2xl border border-white/10 bg-bg-card/35 p-5 md:p-6">
+                <h2 className="font-display text-display-4 font-semibold text-white">Case study structure</h2>
+                <p className="mt-2 text-small leading-6 text-text-muted">
+                  These sections turn the analysis into a clear business story. Markdown is supported inside every field.
+                </p>
 
-              <div className="mt-5 space-y-4">
-                {[
-                  ["Problem", "problem"],
-                  ["Data", "data_description"],
-                  ["Method", "method"],
-                  ["Result", "result"],
-                  ["Business Implication", "business_implication"],
-                ].map(([label, key]) => (
-                  <label key={key} className={labelClass}>
-                    {label}
-                    <textarea
-                      value={form[key as keyof FormState] as string}
-                      onChange={(e) =>
-                        set(key as keyof FormState, e.target.value as never)
-                      }
-                      rows={3}
+                <div className="mt-5 space-y-4">
+                  {[
+                    ["Problem", "problem"],
+                    ["Data", "data_description"],
+                    ["Method", "method"],
+                    ["Result", "result"],
+                    ["Business Implication", "business_implication"],
+                  ].map(([label, key]) => (
+                    <label key={key} className={labelClass}>
+                      {label}
+                      <textarea
+                        value={form[key as keyof FormState] as string}
+                        onChange={(e) =>
+                          set(key as keyof FormState, e.target.value as never)
+                        }
+                        rows={3}
+                        className={fieldClass}
+                        placeholder={"Write " + label.toLowerCase() + "..."}
+                      />
+                      {key === "business_implication" ? (
+                        <span className="mt-1 block text-caption text-text-muted">
+                          Required before publishing.
+                        </span>
+                      ) : null}
+                    </label>
+                  ))}
+                </div>
+              </section>
+
+              <section className="rounded-2xl border border-white/10 bg-bg-card/35 p-5 md:p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-display text-display-4 font-semibold text-white">Impact stats</h2>
+                  <button
+                    type="button"
+                    onClick={addStat}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-caption text-text-secondary hover:bg-white/[0.05] hover:text-white"
+                  >
+                    <Plus size={14} aria-hidden />
+                    Add stat
+                  </button>
+                </div>
+                <div className="mt-4 space-y-3">
+                  {stats.length === 0 && (
+                    <p className="text-caption text-text-muted">Optional headline metrics shown above the case study.</p>
+                  )}
+                  {stats.map((stat, idx) => (
+                    <div key={idx} className="grid grid-cols-[1fr_1fr_auto] items-center gap-2">
+                      <input
+                        value={stat.value}
+                        maxLength={40}
+                        onChange={(e) => updateStat(idx, "value", e.target.value)}
+                        placeholder="e.g. 7,450"
+                        className={fieldClass + " mt-0"}
+                      />
+                      <input
+                        value={stat.label}
+                        maxLength={80}
+                        onChange={(e) => updateStat(idx, "label", e.target.value)}
+                        placeholder="e.g. Papers analyzed"
+                        className={fieldClass + " mt-0"}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeStat(idx)}
+                        aria-label="Remove stat"
+                        className="rounded-lg border border-white/10 p-3 text-error hover:bg-error/10"
+                      >
+                        <Trash2 size={14} aria-hidden />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="rounded-2xl border border-white/10 bg-bg-card/35 p-5 md:p-6">
+                <h2 className="font-display text-display-4 font-semibold text-white">Reproducibility</h2>
+                <div className="mt-4 space-y-4">
+                  <label className={labelClass}>
+                    Colab / notebook URL (optional)
+                    <input
+                      type="url"
+                      value={form.colab_url}
+                      onChange={(e) => set("colab_url", e.target.value)}
+                      placeholder="https://colab.research.google.com/..."
                       className={fieldClass}
-                      placeholder={"Write " + label.toLowerCase() + "..."}
                     />
-                    {key === "business_implication" ? (
-                      <span className="mt-1 block text-caption text-text-muted">
-                        Required before publishing.
-                      </span>
-                    ) : null}
                   </label>
-                ))}
-              </div>
-            </section>
+                  <div className="flex flex-wrap gap-5 text-small text-text-secondary">
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={form.dataset_available}
+                        onChange={(e) => set("dataset_available", e.target.checked)}
+                        className="accent-lime-accent"
+                      />
+                      Dataset available
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={form.notebook_available}
+                        onChange={(e) => set("notebook_available", e.target.checked)}
+                        className="accent-lime-accent"
+                      />
+                      Notebook available
+                    </label>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={form.deterministic}
+                        onChange={(e) => set("deterministic", e.target.checked)}
+                        className="accent-lime-accent"
+                      />
+                      Deterministic run
+                    </label>
+                  </div>
+                </div>
+              </section>
+            </>
           ) : null}
 
           {!isExternal ? (
@@ -410,7 +623,7 @@ export function ArticleForm({ initial }: { initial?: Article }) {
                     { label: "Bold", icon: Bold, action: () => insertMarkdown("**", "**") },
                     { label: "List", icon: List, action: () => insertMarkdown("- ", "") },
                     { label: "Quote", icon: Quote, action: () => insertMarkdown("> ", "") },
-                    { label: "Code", icon: Code2, action: () => insertMarkdown("~~~\n", "\n~~~") },
+                    { label: "Code", icon: Code2, action: () => insertMarkdown("```\n", "\n```") },
                     { label: "Link", icon: Link2, action: () => insertMarkdown("[", "](https://example.com)") },
                   ].map(({ label, icon: Icon, action }) => (
                     <button
@@ -463,6 +676,7 @@ export function ArticleForm({ initial }: { initial?: Article }) {
                   ) : null}
                   {form.cover_image_url ? (
                     <div className="mt-5 overflow-hidden rounded-xl border border-white/10">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={form.cover_image_url}
                         alt=""

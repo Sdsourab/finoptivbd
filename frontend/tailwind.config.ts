@@ -60,7 +60,7 @@ const config: Config = {
       backdropBlur: { glass: "20px" },
     },
   },
-  plugins: [require("@tailwindcss/typography")],
+  plugins: [],
 };
 
 export default config;

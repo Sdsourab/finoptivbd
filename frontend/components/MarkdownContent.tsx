@@ -27,7 +27,7 @@ export function MarkdownContent({
     const base = slugifyHeading(textFromChildren(value));
     const count = (headingIds.get(base) ?? 0) + 1;
     headingIds.set(base, count);
-    return count === 1 ? base : base + "-" + count;
+    return count === 1 ? base : `${base}-${count}`;
   };
 
   return (
@@ -101,26 +101,21 @@ export function MarkdownContent({
               {children}
             </blockquote>
           ),
-          code: ({ className: codeClassName, children, ...props }) => {
-            const inline = !codeClassName?.includes("language-");
-            return inline ? (
-              <code
-                {...props}
-                className="rounded-md border border-white/10 bg-white/[0.05] px-1.5 py-0.5 font-mono text-[0.9em] text-lime-accent"
-              >
-                {children}
-              </code>
-            ) : (
-              <code
-                {...props}
-                className="block overflow-x-auto font-mono text-sm leading-7 text-white/90"
-              >
-                {children}
-              </code>
-            );
-          },
+          code: ({ className: codeClassName, children, ...props }) => (
+            <code
+              {...props}
+              className={[
+                codeClassName || "",
+                "rounded-md border border-white/10 bg-white/[0.05] px-1.5 py-0.5 font-mono text-[0.9em] text-lime-accent",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            >
+              {children}
+            </code>
+          ),
           pre: ({ children }) => (
-            <pre className="overflow-x-auto rounded-2xl border border-white/10 bg-[#031613] p-4 shadow-inner">
+            <pre className="overflow-x-auto rounded-2xl border border-white/10 bg-[#031613] p-4 shadow-inner [&>code]:block [&>code]:overflow-x-auto [&>code]:rounded-none [&>code]:border-0 [&>code]:bg-transparent [&>code]:p-0 [&>code]:font-mono [&>code]:text-sm [&>code]:leading-7 [&>code]:text-white/90">
               {children}
             </pre>
           ),
@@ -145,23 +140,28 @@ export function MarkdownContent({
           tr: ({ children }) => (
             <tr className="transition-colors hover:bg-white/[0.025]">{children}</tr>
           ),
-          a: ({ href, children }) => (
-            <a
-              href={href}
-              target={href?.startsWith("http") ? "_blank" : undefined}
-              rel={href?.startsWith("http") ? "noreferrer" : undefined}
-              className="font-medium text-lime-accent underline decoration-lime-accent/30 underline-offset-4 transition-colors hover:decoration-lime-accent"
-            >
-              {children}
-            </a>
-          ),
+          a: ({ href, children }) => {
+            const isExternal = Boolean(href && /^https?:\/\//i.test(href));
+            return (
+              <a
+                href={href}
+                target={isExternal ? "_blank" : undefined}
+                rel={isExternal ? "noopener noreferrer" : undefined}
+                className="font-medium text-lime-accent underline decoration-lime-accent/30 underline-offset-4 transition-colors hover:decoration-lime-accent"
+              >
+                {children}
+              </a>
+            );
+          },
           img: ({ src, alt }) =>
             src ? (
               <figure className="my-8 overflow-hidden rounded-2xl border border-white/10 bg-bg-card">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={src}
                   alt={alt || ""}
                   loading="lazy"
+                  referrerPolicy="no-referrer"
                   className="max-h-[720px] w-full object-contain"
                 />
                 {alt ? (
@@ -176,7 +176,8 @@ export function MarkdownContent({
               <input
                 {...props}
                 type="checkbox"
-                checked={checked}
+                checked={Boolean(checked)}
+                readOnly
                 disabled
                 className="mr-2 accent-lime-accent"
               />

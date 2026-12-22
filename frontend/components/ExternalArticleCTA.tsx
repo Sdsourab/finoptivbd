@@ -1,4 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
+import { isSafeHref } from "@/lib/markdown";
 
 function hostnameOf(url: string): string {
   try {
@@ -8,14 +9,14 @@ function hostnameOf(url: string): string {
   }
 }
 
-// the fist 
-// more click, from a page that still has its own URL and OG preview.fibal sttsfg
 export function ExternalArticleCTA({ url }: { url: string }) {
+  if (!isSafeHref(url)) return null;
+
   return (
     <a
       href={url}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
       className="group flex items-center justify-between gap-4 rounded-lg border border-lime-accent/40 bg-lime-accent/10 px-6 py-5 transition-colors hover:bg-lime-accent/15"
     >
       <span>
@@ -24,7 +25,11 @@ export function ExternalArticleCTA({ url }: { url: string }) {
           Read the full article →
         </span>
       </span>
-      <ArrowUpRight className="shrink-0 text-lime-accent transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" size={28} aria-hidden />
+      <ArrowUpRight
+        className="shrink-0 text-lime-accent transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+        size={28}
+        aria-hidden
+      />
     </a>
   );
 }

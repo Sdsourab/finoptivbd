@@ -4,15 +4,17 @@ import { BlogPostLayout } from "@/components/BlogPostLayout";
 import { ContactSidebar } from "@/components/ContactSidebar";
 import { RelatedContent } from "@/components/RelatedContent";
 import { getArticle, getArticles, getRelatedArticles } from "@/lib/api";
-import { SITE_URL } from "@/lib/constants";
-import { stripMarkdown } from "@/lib/markdown";
+import { SITE_NAME, SITE_URL } from "@/lib/constants";
+import { safeJsonLd } from "@/lib/jsonLd";
+import { isSafeHref } from "@/lib/markdown";
+import { formatSocialExcerpt } from "@/lib/og";
 
-export const revalidate = 15;
+export const revalidate = 60;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
   try {
-    const articles = await getArticles({ content_type: "blog_post" });
+    const articles = await getArticles({ content_type: "blog_post", limit: 50 });
     return articles.map((a) => ({ slug: a.slug }));
   } catch {
     return [];
@@ -22,29 +24,26 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   try {
     const article = await getArticle(params.slug);
-    const description = stripMarkdown(article.excerpt).slice(0, 180);
-    const image = article.cover_image_url
-      ? article.cover_image_url + (article.cover_image_url.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(article.updated_at)
-      : "/api/og/" + article.slug + "?v=" + encodeURIComponent(article.updated_at);
+    if (!article || article.content_type !== "blog_post") return {};
+
+    const encodedSlug = encodeURIComponent(article.slug);
+    const description = formatSocialExcerpt(article.excerpt, 180);
+    const safeCover = isSafeHref(article.cover_image_url) ? article.cover_image_url : null;
+    const image = safeCover
+      ? safeCover + (safeCover.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(article.updated_at)
+      : `/api/og/${encodedSlug}?v=${encodeURIComponent(article.updated_at)}`;
 
     return {
       title: article.title,
       description,
-      alternates: { canonical: "/writing/" + article.slug },
+      alternates: { canonical: `/writing/${encodedSlug}` },
       openGraph: {
         type: "article",
-        siteName: "Finoptiv",
+        siteName: SITE_NAME,
         title: article.title,
         description,
-        url: SITE_URL + "/writing/" + article.slug,
-        images: [
-          {
-            url: image,
-            width: 1200,
-            height: 630,
-            alt: article.title,
-          },
-        ],
+        url: `${SITE_URL}/writing/${encodedSlug}`,
+        images: [{ url: image, width: 1200, height: 630, alt: article.title }],
       },
       twitter: {
         card: "summary_large_image",
@@ -68,27 +67,30 @@ export default async function WritingPostPage({ params }: { params: { slug: stri
   if (!article || article.content_type !== "blog_post") notFound();
 
   const related = await getRelatedArticles(params.slug).catch(() => []);
-  const image = article.cover_image_url || SITE_URL + "/api/og/" + article.slug;
+  const encodedSlug = encodeURIComponent(article.slug);
+  const safeCover = isSafeHref(article.cover_image_url) ? article.cover_image_url : null;
+  const image = safeCover || `${SITE_URL}/api/og/${encodedSlug}`;
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: article.title,
-    description: stripMarkdown(article.excerpt),
+    description: formatSocialExcerpt(article.excerpt, 180),
     image: [image],
     datePublished: article.published_at || article.created_at,
     dateModified: article.updated_at,
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": SITE_URL + "/writing/" + article.slug,
+      "@id": `${SITE_URL}/writing/${encodedSlug}`,
     },
     author: {
       "@type": "Person",
       name: "Sourav Dey Soptom",
-      url: SITE_URL + "/about",
+      url: `${SITE_URL}/about`,
     },
     publisher: {
       "@type": "Organization",
-      name: "Finoptiv",
+      name: SITE_NAME,
       url: SITE_URL,
     },
   };
@@ -97,7 +99,7 @@ export default async function WritingPostPage({ params }: { params: { slug: stri
     <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-4 py-16 md:px-6 lg:grid-cols-[1fr_320px]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <div className="space-y-16">
         <BlogPostLayout article={article} />

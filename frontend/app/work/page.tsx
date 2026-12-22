@@ -1,44 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { permanentRedirect } from "next/navigation";
 import { MethodologyFilter } from "@/components/MethodologyFilter";
 import { ArticleCard } from "@/components/ArticleCard";
-import { CaseStudyLayout } from "@/components/CaseStudyLayout";
-import { ContactSidebar } from "@/components/ContactSidebar";
-import { RelatedContent } from "@/components/RelatedContent";
-import {
-  ApiError,
-  getArticle,
-  getArticles,
-  getCategories,
-  getMethodologies,
-  getRelatedArticles,
-} from "@/lib/api";
+import { getArticles, getCategories, getMethodologies } from "@/lib/api";
 
-export const revalidate = 15;
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({
-  searchParams,
-}: {
-  searchParams: { slug?: string };
-}): Promise<Metadata> {
-  if (!searchParams.slug) return { title: "Work" };
-
-  try {
-    const article = await getArticle(searchParams.slug);
-    return {
-      title: article.title,
-      description: article.excerpt,
-      openGraph: {
-        title: article.title,
-        description: article.excerpt,
-        images: [`/api/og?slug=${encodeURIComponent(article.slug)}`],
-      },
-    };
-  } catch {
-    return { title: "Work" };
-  }
-}
+export const metadata: Metadata = {
+  title: "Work",
+  description:
+    "Structured analytics case studies covering problem, data, method, result, and business implication.",
+};
 
 export default async function WorkPage({
   searchParams,
@@ -46,50 +19,7 @@ export default async function WorkPage({
   searchParams: { methodology?: string; category?: string; slug?: string };
 }) {
   if (searchParams.slug) {
-    try {
-      const article = await getArticle(searchParams.slug);
-      if (article.content_type !== "case_study") {
-        return (
-          <div className="mx-auto max-w-4xl px-4 py-20 md:px-6">
-            <p className="font-mono text-caption uppercase tracking-[0.18em] text-error">Invalid content type</p>
-            <h1 className="mt-3 font-display text-display-2 font-semibold">This link is not a case study.</h1>
-            <Link href="/work" className="mt-6 inline-block text-small font-semibold text-lime-accent hover:underline">
-              ← Back to Work
-            </Link>
-          </div>
-        );
-      }
-
-      const related = await getRelatedArticles(article.slug).catch(() => []);
-
-      return (
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-4 py-16 md:px-6 lg:grid-cols-[1fr_320px]">
-          <div className="space-y-16">
-            <CaseStudyLayout article={article} />
-            <RelatedContent articles={related} />
-          </div>
-          <ContactSidebar pageTitle={article.title} />
-        </div>
-      );
-    } catch (error) {
-      const is404 = error instanceof ApiError && error.status === 404;
-      return (
-        <div className="mx-auto max-w-4xl px-4 py-20 md:px-6">
-          <p className="font-mono text-caption uppercase tracking-[0.18em] text-error">
-            {is404 ? "Not found" : "Content unavailable"}
-          </p>
-          <h1 className="mt-3 font-display text-display-2 font-semibold">
-            {is404 ? "This case study does not exist." : "This case study could not be loaded."}
-          </h1>
-          <p className="mt-3 max-w-2xl text-body text-text-secondary">
-            The public link is valid, but the published record is not available right now.
-          </p>
-          <Link href="/work" className="mt-6 inline-block text-small font-semibold text-lime-accent hover:underline">
-            ← Back to Work
-          </Link>
-        </div>
-      );
-    }
+    permanentRedirect(`/work/${encodeURIComponent(searchParams.slug)}`);
   }
 
   const [articlesResult, methodologiesResult, categoriesResult] = await Promise.allSettled([
@@ -97,6 +27,7 @@ export default async function WorkPage({
       content_type: "case_study",
       methodology: searchParams.methodology,
       category: searchParams.category,
+      limit: 50,
     }),
     getMethodologies(),
     getCategories(),
@@ -120,7 +51,7 @@ export default async function WorkPage({
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="font-mono text-caption uppercase tracking-[0.18em] text-lime-accent">Work</p>
-          <h1 className="mt-2 font-display text-display-2 font-semibold">Case studies & projects</h1>
+          <h1 className="mt-2 font-display text-display-2 font-semibold">Case studies &amp; projects</h1>
           <p className="mt-2 max-w-2xl text-body text-text-secondary">
             Structured case studies — problem, data, method, result, and what it meant for the business.
           </p>
@@ -131,7 +62,10 @@ export default async function WorkPage({
       </div>
 
       {contentLoadFailed && (
-        <div role="status" className="mt-6 rounded-xl border border-amber-300/20 bg-amber-300/5 px-4 py-3 text-small text-amber-100">
+        <div
+          role="status"
+          className="mt-6 rounded-xl border border-amber-300/20 bg-amber-300/5 px-4 py-3 text-small text-amber-100"
+        >
           Some Work content is temporarily unavailable. Please refresh in a moment.
         </div>
       )}
@@ -143,7 +77,9 @@ export default async function WorkPage({
 
       {articles.length > 0 ? (
         <div className={cardsClass}>
-          {articles.map((a) => <ArticleCard key={a.id} article={a} />)}
+          {articles.map((a) => (
+            <ArticleCard key={a.id} article={a} />
+          ))}
         </div>
       ) : (
         <div className="mt-10 rounded-2xl border border-dashed border-white/10 bg-bg-card/35 p-8">

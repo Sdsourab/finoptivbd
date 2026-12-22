@@ -1,60 +1,11 @@
-import fs from "node:fs";
-import path from "node:path";
 import { ImageResponse } from "next/og";
 import { getArticle } from "@/lib/api";
-import { stripMarkdown } from "@/lib/markdown";
-
-const logoDataUri = (() => {
-  try {
-    const file = fs.readFileSync(
-      path.join(process.cwd(), "public", "logo-wordmark-white.png"),
-    );
-    return "data:image/png;base64," + file.toString("base64");
-  } catch {
-    return null;
-  }
-})();
-
-function isAllowedCoverUrl(value: string | null | undefined): boolean {
-  if (!value) return false;
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!supabaseUrl) return false;
-
-  try {
-    const cover = new URL(value);
-    const supabase = new URL(supabaseUrl);
-    return (
-      cover.protocol === "https:" &&
-      cover.hostname === supabase.hostname &&
-      cover.pathname.startsWith("/storage/v1/object/public/article-images/")
-    );
-  } catch {
-    return false;
-  }
-}
-
-async function loadCoverDataUri(value: string | null | undefined): Promise<string | null> {
-  if (!isAllowedCoverUrl(value)) return null;
-
-  try {
-    const response = await fetch(value as string, {
-      signal: AbortSignal.timeout(2500),
-      cache: "no-store",
-    });
-    if (!response.ok) return null;
-
-    const type = response.headers.get("content-type") || "image/jpeg";
-    const bytes = Buffer.from(await response.arrayBuffer());
-    return "data:" + type + ";base64," + bytes.toString("base64");
-  } catch {
-    return null;
-  }
-}
-
-function socialExcerpt(value: string): string {
-  const clean = stripMarkdown(value);
-  return clean.length <= 160 ? clean : clean.slice(0, 157).trimEnd() + "...";
-}
+import {
+  OG_CACHE_CONTROL,
+  formatSocialExcerpt,
+  loadCoverDataUri,
+  logoDataUri,
+} from "@/lib/og";
 
 export async function GET(
   _req: Request,
@@ -68,14 +19,14 @@ export async function GET(
   try {
     const article = await getArticle(params.slug);
     title = article.title;
-    excerpt = socialExcerpt(article.excerpt);
+    excerpt = formatSocialExcerpt(article.excerpt);
     label = article.content_type === "case_study" ? "Finoptiv · Case Study" : "Finoptiv · Writing";
     coverDataUri = await loadCoverDataUri(article.cover_image_url);
   } catch {
     // Unknown slug: return a valid on-brand fallback card.
   }
 
-  return new ImageResponse(
+  const imageResponse = new ImageResponse(
     (
       <div
         style={{
@@ -176,4 +127,6 @@ export async function GET(
     ),
     { width: 1200, height: 630 },
   );
+  imageResponse.headers.set("Cache-Control", OG_CACHE_CONTROL);
+  return imageResponse;
 }

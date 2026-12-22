@@ -4,28 +4,35 @@ import { useState } from "react";
 import type { Article } from "@/lib/types";
 import { requestDownload } from "@/lib/api";
 
-// Phase 2, email-gated. Renders nothing unless the article actually has
-// something to gate — no fake "download" button pointing at nothing.
 export function DownloadRequestButton({ article }: { article: Article }) {
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (!article.dataset_available && !article.notebook_available) return null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setState("sending");
+    setErrorMessage(null);
     try {
-      await requestDownload(article.id, email);
+      await requestDownload(article.id, email.trim());
       setState("sent");
-    } catch {
+    } catch (err) {
       setState("error");
+      setErrorMessage(
+        err instanceof Error ? err.message : "Request failed — please try again.",
+      );
     }
   }
 
   if (state === "sent") {
-    return <p className="text-small text-success">Request received — the owner will follow up by email.</p>;
+    return (
+      <p className="text-small text-success">
+        Request received — the owner will follow up by email.
+      </p>
+    );
   }
 
   if (!open) {
@@ -45,6 +52,7 @@ export function DownloadRequestButton({ article }: { article: Article }) {
       <input
         type="email"
         required
+        maxLength={254}
         placeholder="your@email.com"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
@@ -57,7 +65,11 @@ export function DownloadRequestButton({ article }: { article: Article }) {
       >
         {state === "sending" ? "Sending…" : "Request"}
       </button>
-      {state === "error" && <span className="text-caption text-error">Something went wrong — try again.</span>}
+      {state === "error" && (
+        <span className="text-caption text-error">
+          {errorMessage || "Request failed — please try again."}
+        </span>
+      )}
     </form>
   );
 }

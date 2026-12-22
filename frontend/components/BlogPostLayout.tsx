@@ -1,8 +1,8 @@
-import Image from "next/image";
 import type { Article } from "@/lib/types";
 import { ExternalArticleCTA } from "./ExternalArticleCTA";
 import { formatDate } from "@/lib/utils";
 import { ShareArticle } from "./ShareArticle";
+import { CoverVisual } from "./CoverVisual";
 import { MarkdownContent } from "./MarkdownContent";
 import { ArticleToc } from "./ArticleToc";
 import { ArticleProgress } from "./ArticleProgress";
@@ -16,14 +16,12 @@ export function BlogPostLayout({ article }: { article: Article }) {
       {body ? <ArticleProgress /> : null}
 
       {article.cover_image_url && (
-        <div className="relative mb-8 aspect-[16/9] w-full overflow-hidden rounded-2xl border border-white/10 bg-bg-main shadow-[0_22px_70px_rgba(0,0,0,0.18)]">
-          <Image
+        <div className="mb-8 overflow-hidden rounded-2xl border border-white/10 bg-bg-main shadow-[0_22px_70px_rgba(0,0,0,0.18)]">
+          <CoverVisual
             src={article.cover_image_url}
-            alt={article.title}
-            fill
+            title={article.title}
+            label="Writing"
             priority
-            sizes="(min-width: 1024px) 840px, 100vw"
-            className="object-cover"
           />
         </div>
       )}
@@ -60,7 +58,7 @@ export function BlogPostLayout({ article }: { article: Article }) {
 
       <ShareArticle
         title={article.title}
-        path={"/writing/" + article.slug}
+        path={`/writing/${encodeURIComponent(article.slug)}`}
       />
 
       {article.external_url ? (

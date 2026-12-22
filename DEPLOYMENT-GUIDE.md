@@ -17,9 +17,10 @@ Open **SQL Editor → New query** and run these files in this exact order, copyi
 3. `supabase/migrations/0003_external_link.sql`
 4. `supabase/migrations/0004_gallery.sql`
 5. `supabase/migrations/0005_admin_storage_security.sql`
-6. `supabase/seed.sql`
+6. `supabase/migrations/0006_search_and_indexes.sql`
+7. `supabase/seed.sql`
 
-Migration `0005` creates the `article-images` public bucket, keeps `datasets` private, fixes admin RLS checks, and grants image management only to signed-in Finoptiv admins. You do not need to create those two buckets manually when this migration succeeds.
+Migration `0005` creates the `article-images` public bucket, keeps `datasets` private, fixes admin RLS checks, and grants image management only to signed-in Finoptiv admins. You do not need to create those two buckets manually when this migration succeeds. Migration `0006` adds missing query indexes, expands `search_articles` coverage, and adds safe non-blocking check constraints.
 
 ## 3. Create the owner admin account
 
@@ -77,7 +78,7 @@ Expected response:
 {"status":"ok","database":"ok"}
 ```
 
-This checks database connectivity as well as the API process. If it returns `503`, inspect the backend logs and verify that all six SQL files were run in order and the Supabase URL/secret key are correct.
+This checks database connectivity as well as the API process. If it returns `503`, inspect the backend logs and verify that all seven SQL files were run in order and the Supabase URL/secret key are correct.
 
 The sitemap and robots file automatically use Vercel's production-domain environment variable. You may set `NEXT_PUBLIC_SITE_URL` manually if you later add a custom domain.
 
@@ -100,7 +101,7 @@ Open `https://YOUR-VERCEL-DOMAIN/admin` and sign in with the owner account creat
 
 ## Troubleshooting
 
-- **`/api/backend/health` returns 503:** check backend environment variables, the Supabase project status, and migrations `0001`–`0005`.
+- **`/api/backend/health` returns 503:** check backend environment variables, the Supabase project status, and migrations `0001`–`0006`.
 - **Admin login works but admin API says the account is not an admin:** verify that `public.admins.id` exactly matches the Supabase Auth user's UUID.
 - **Image upload is denied:** verify that migration `0005_admin_storage_security.sql` succeeded and that the signed-in user has a row in `public.admins`.
 - **Frontend has no public content:** create and publish at least one article. Draft articles are intentionally not visible publicly.

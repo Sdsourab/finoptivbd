@@ -8,17 +8,22 @@ from app.schemas.article import ArticleOut
 router = APIRouter(tags=["search"])
 
 
+def _escape_like(term: str) -> str:
+    """Escape Postgres LIKE/ILIKE metacharacters so user input matches literally."""
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 @router.get("/search", response_model=list[ArticleOut])
 def search(
     response: Response,
-    q: str = Query(..., min_length=2, description="search text"),
+    q: str = Query(..., min_length=2, max_length=120, description="search text"),
     supabase: Client = Depends(get_supabase),
 ):
-    """Fuzzy keyword search (Postgres pg_trgm) over published articles —
-    NOT embeddings-based semantic search. See migration 0002 for why.
-    Calls the search_articles() SQL function via RPC since ranking by
-    similarity() isn't expressible through the plain query builder.
-    """
-    result = supabase.rpc("search_articles", {"search_query": q.strip()}).execute()
+    """Fuzzy keyword search (Postgres pg_trgm) over published articles."""
+    cleaned = q.strip()
+    if len(cleaned) < 2:
+        attach_cache_headers(response)
+        return []
+    result = supabase.rpc("search_articles", {"search_query": _escape_like(cleaned)}).execute()
     attach_cache_headers(response)
     return batch_attach_stats(supabase, result.data)
