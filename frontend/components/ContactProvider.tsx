@@ -69,23 +69,22 @@ export function ContactProvider({ children }: { children: ReactNode }) {
           onClick={closeContact}
         >
           <div
-            className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-lime-accent/25 bg-[#06241E] p-6 shadow-signature md:p-8"
+            className="relative max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-lime-accent/25 bg-[#06241E] p-5 shadow-signature md:p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="mb-6 flex items-start justify-between gap-4 border-b border-white/10 pb-5">
+            <div className="mb-4 flex items-start justify-between gap-4 border-b border-white/10 pb-3.5">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-lime-accent">
+                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-lime-accent">
                   Direct composer
                 </p>
                 <h2
                   id="contact-modal-title"
-                  className="mt-1.5 font-display text-2xl font-semibold text-white"
+                  className="mt-1 font-display text-xl font-semibold text-white md:text-2xl"
                 >
                   Write directly to Sourav
                 </h2>
-                <p className="mt-1 text-small text-text-secondary">
-                  Send a project inquiry, custom email, or honest feedback right from here—no mail
-                  app required.
+                <p className="mt-0.5 text-caption text-text-secondary">
+                  Send a project inquiry, custom email, or feedback—no mail app required.
                 </p>
               </div>
               <button

@@ -65,7 +65,7 @@ export function BrandProof() {
               />
             </div>
 
-            <div className="flex items-center justify-center rounded-2xl border border-white/10 bg-[#EDF2F0] px-8 py-6">
+            <div className="flex items-center justify-center rounded-2xl border border-white/10 bg-white px-8 py-6">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/brand/finoptiv-wordmark-dark.webp"
