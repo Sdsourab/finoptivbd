@@ -7,6 +7,7 @@ import { MarkdownContent } from "./MarkdownContent";
 import { ArticleToc } from "./ArticleToc";
 import { ArticleProgress } from "./ArticleProgress";
 import { ArticleConversionCTA } from "./ArticleConversionCTA";
+import { ProjectCommunity } from "./ProjectCommunity";
 
 export function BlogPostLayout({ article }: { article: Article }) {
   const body = article.body_markdown || "";
@@ -85,6 +86,15 @@ export function BlogPostLayout({ article }: { article: Article }) {
           </div>
         </>
       )}
+
+      <div className="mt-14 border-t border-white/10 pt-12">
+        <ProjectCommunity
+          articleId={article.id}
+          githubUrl={article.github_url}
+          title="React, comment & review this article"
+          subtitle="No account needed to star, react, leave a comment, or rate this piece."
+        />
+      </div>
     </article>
   );
 }

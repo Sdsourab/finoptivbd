@@ -53,8 +53,9 @@ class ArticleBase(BaseModel):
     body_markdown: str | None = None
     reading_time_minutes: int | None = None
 
-    # external pointer
+    # external pointer & optional GitHub repo for live star counts
     external_url: str | None = None
+    github_url: str | None = None
 
     status: Literal["draft", "published"] = "draft"
 
@@ -66,6 +67,17 @@ class ArticleCreate(ArticleBase):
     reading_time_minutes: int | None = Field(None, ge=1, le=600)
     colab_url: HttpUrl | None = None
     external_url: HttpUrl | None = None
+    github_url: str | None = Field(None, max_length=300)
+
+    @field_validator("github_url")
+    @classmethod
+    def check_github_url(cls, value: str | None):
+        if value is None or not value.strip():
+            return None
+        cleaned = value.strip()
+        if not cleaned.lower().startswith("https://github.com/"):
+            raise ValueError("github_url must start with https://github.com/")
+        return cleaned
 
     @field_validator("title", "excerpt")
     @classmethod
@@ -117,7 +129,18 @@ class ArticleUpdate(BaseModel):
     body_markdown: str | None = None
     reading_time_minutes: int | None = Field(None, ge=1, le=600)
     external_url: HttpUrl | None = None
+    github_url: str | None = Field(None, max_length=300)
     status: Literal["draft", "published"] | None = None
+
+    @field_validator("github_url")
+    @classmethod
+    def check_optional_github_url(cls, value: str | None):
+        if value is None or not value.strip():
+            return None
+        cleaned = value.strip()
+        if not cleaned.lower().startswith("https://github.com/"):
+            raise ValueError("github_url must start with https://github.com/")
+        return cleaned
 
     @field_validator("title", "excerpt")
     @classmethod

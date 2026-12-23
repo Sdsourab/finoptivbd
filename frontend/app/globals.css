@@ -24,6 +24,18 @@
     color: #041814;
   }
 
+  /* Keep Chrome/Edge autofill matched to the dark-emerald inputs */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: #f4f7f5;
+    -webkit-box-shadow: 0 0 0 1000px #041814 inset;
+    transition: background-color 9999s ease-in-out 0s;
+    caret-color: #f4f7f5;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

@@ -6,7 +6,7 @@ from supabase import Client
 
 from app.core.config import settings
 from app.db.supabase_client import get_supabase
-from app.routers import admin, articles, categories, contact, downloads, gallery, methodologies, pipeline, predictions, search, services
+from app.routers import admin, analytics, articles, categories, contact, downloads, engagement, gallery, methodologies, pipeline, predictions, search, services
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +15,7 @@ API_PREFIX = "/api/backend"
 
 app = FastAPI(
     title="Finoptiv API",
-    version="0.4.0",
+    version="0.5.0",
     docs_url=f"{API_PREFIX}/docs",
     openapi_url=f"{API_PREFIX}/openapi.json",
 )
@@ -50,6 +50,8 @@ api_router.include_router(gallery.router)
 api_router.include_router(search.router)
 api_router.include_router(downloads.router)
 api_router.include_router(contact.router)
+api_router.include_router(engagement.router)
+api_router.include_router(analytics.router)
 api_router.include_router(admin.router)
 
 
