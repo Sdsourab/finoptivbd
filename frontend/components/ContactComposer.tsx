@@ -151,7 +151,7 @@ export function ContactComposer({
     "mt-1.5 w-full rounded-xl border border-white/12 bg-[#041814]/90 px-3.5 py-2.5 text-small text-white placeholder:text-text-muted/65 transition-colors focus:border-lime-accent/60 focus:outline-none";
 
   return (
-    <form onSubmit={handleSubmit} className={compact ? "space-y-4" : "space-y-5"}>
+    <form onSubmit={handleSubmit} className={compact ? "space-y-3" : "space-y-5"}>
       {/* Inquiry type pills */}
       <div>
         <span className="block font-mono text-[11px] uppercase tracking-[0.14em] text-text-muted">
@@ -198,7 +198,7 @@ export function ContactComposer({
         )}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3.5 sm:grid-cols-2">
         <label className="block text-caption font-medium text-text-secondary">
           Your name *
           <input
@@ -226,7 +226,7 @@ export function ContactComposer({
         </label>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-[1.35fr_0.65fr]">
+      <div className="grid gap-3.5 sm:grid-cols-[1.2fr_0.8fr]">
         <label className="block text-caption font-medium text-text-secondary">
           Subject *
           <input
@@ -247,7 +247,7 @@ export function ContactComposer({
             maxLength={120}
             value={timeline}
             onChange={(e) => setTimeline(e.target.value)}
-            placeholder="e.g. 2 weeks / Flexible"
+            placeholder="e.g. 2 weeks"
             className={inputClass}
           />
         </label>
@@ -264,7 +264,7 @@ export function ContactComposer({
           required
           minLength={5}
           maxLength={3000}
-          rows={compact ? 4 : 5}
+          rows={compact ? 3 : 5}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           placeholder="Write freely in English or Bangla — your business goal, data you have, timeline, or feedback on any Finoptiv project…"

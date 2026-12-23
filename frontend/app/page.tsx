@@ -139,7 +139,7 @@ export default async function HomePage() {
                     className="block h-full w-full object-cover"
                   />
                 </div>
-                <div className="flex items-center justify-center rounded-2xl border border-white/10 bg-[#EDF2F0] px-6 py-5">
+                <div className="flex items-center justify-center rounded-2xl border border-white/10 bg-white px-6 py-5">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/brand/finoptiv-wordmark-dark.webp"

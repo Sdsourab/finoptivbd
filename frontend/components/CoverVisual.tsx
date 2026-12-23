@@ -27,9 +27,9 @@ export function CoverVisual({
             loading={priority ? "eager" : "lazy"}
             decoding="async"
             onError={() => setFailed(true)}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+            className="h-full w-full bg-[#041A16] object-contain p-2 transition-transform duration-500 group-hover:scale-[1.02]"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-deep-forest-green/85 via-deep-forest-green/10 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-deep-forest-green/40 to-transparent" />
         </>
       ) : (
         <div className="absolute inset-0 bg-gradient-to-br from-[#073b32] via-[#062a25] to-[#031b18]">
