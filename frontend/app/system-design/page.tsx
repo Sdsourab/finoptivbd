@@ -1,10 +1,15 @@
 import Link from "next/link";
+import { SITE_NAME, SITE_URL } from "@/lib/constants";
+import { safeJsonLd } from "@/lib/jsonLd";
+import { breadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "System Design",
+export const metadata = buildPageMetadata({
+  title: "System Design & Architecture",
   description:
-    "How Finoptiv is built: Next.js, FastAPI, Supabase, security, caching, and deployment architecture.",
-};
+    "How Finoptiv is built: Next.js, FastAPI, Supabase Postgres, JWT security, RLS policies, caching, and deployment architecture.",
+  path: "/system-design",
+  keywords: ["Finoptiv architecture", "Next.js FastAPI Supabase", "system design"],
+});
 
 const services = [
   {
@@ -38,8 +43,29 @@ const security = [
 ];
 
 export default function SystemDesignPage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        headline: `How ${SITE_NAME} works — System Design & Architecture`,
+        url: `${SITE_URL}/system-design`,
+        author: { "@id": `${SITE_URL}/#founder` },
+        publisher: { "@id": `${SITE_URL}/#organization` },
+      },
+      breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "System Design", path: "/system-design" },
+      ]),
+    ],
+  };
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-20">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
+      />
       <div className="max-w-3xl">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-lime-accent">Architecture / 001</p>
         <h1 className="mt-4 font-display text-display-2 font-semibold">How Finoptiv works</h1>

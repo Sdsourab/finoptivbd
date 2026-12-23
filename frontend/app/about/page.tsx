@@ -1,16 +1,41 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { HireMeButton } from "@/components/HireMeButton";
+import { SITE_NAME, SITE_URL } from "@/lib/constants";
+import { safeJsonLd } from "@/lib/jsonLd";
+import { breadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 
-export const metadata = {
-  title: "About Finoptiv",
+export const metadata = buildPageMetadata({
+  title: "About Finoptiv & Sourav Dey Soptom",
   description:
-    "About Finoptiv and Sourav Dey Soptom — a business and data analytics practice combining management, data, and technology.",
-};
+    "About Finoptiv (Finoptiv BD) and founder Sourav Dey Soptom — a business and data analytics practice combining management thinking, data craft, and technology.",
+  path: "/about",
+  keywords: ["Finoptiv", "Finoptiv BD", "Sourav Dey Soptom", "Sourab Dey", "Sdsourab", "data analyst Bangladesh"],
+});
 
 export default function AboutPage() {
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "AboutPage",
+        name: `About ${SITE_NAME}`,
+        url: `${SITE_URL}/about`,
+        mainEntity: { "@id": `${SITE_URL}/#founder` },
+      },
+      breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "About", path: "/about" },
+      ]),
+    ],
+  };
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-16 md:px-6 md:py-24">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
+      />
       <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-lime-accent">
         About
       </p>

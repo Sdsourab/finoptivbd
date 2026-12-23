@@ -11,6 +11,7 @@ import {
   GITHUB_URL,
   LINKEDIN_URL,
   OWNER_EMAIL,
+  SERVICES,
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_TAGLINE,
@@ -43,32 +44,82 @@ const jetbrainsMono = localFont({
 });
 
 const sameAs = [GITHUB_URL, LINKEDIN_URL].filter(Boolean) as string[];
+const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+const bingVerification = process.env.NEXT_PUBLIC_BING_SITE_VERIFICATION?.trim();
 
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "Organization",
+      "@type": ["Organization", "ProfessionalService"],
+      "@id": `${SITE_URL}/#organization`,
       name: SITE_NAME,
+      alternateName: ["Finoptiv BD", "Finoptiv Analytics", "Finoptiv Bangladesh"],
       url: SITE_URL,
-      logo: `${SITE_URL}/logo-icon-square.png`,
+      logo: {
+        "@type": "ImageObject",
+        url: `${SITE_URL}/logo-icon-square.png`,
+        width: 512,
+        height: 512,
+      },
+      image: `${SITE_URL}/brand/finoptiv-banner.webp`,
       description: SITE_DESCRIPTION,
+      slogan: SITE_TAGLINE,
       ...(OWNER_EMAIL ? { email: OWNER_EMAIL } : {}),
+      founder: { "@id": `${SITE_URL}/#founder` },
+      areaServed: [{ "@type": "Country", name: "Bangladesh" }, { "@type": "Place", name: "Worldwide" }],
+      knowsAbout: [
+        "Business Analysis",
+        "Data Analytics",
+        "Power BI & Looker Dashboards",
+        "Demand & Sales Forecasting",
+        "SQL & Python Automation",
+        "AI Workflow Automation",
+        "Management Information Systems",
+      ],
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: "Finoptiv Analytics Services",
+        itemListElement: SERVICES.map((service) => ({
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: service.title,
+            description: service.short,
+            url: `${SITE_URL}${service.href}`,
+          },
+        })),
+      },
       sameAs,
     },
     {
       "@type": "Person",
+      "@id": `${SITE_URL}/#founder`,
       name: "Sourav Dey Soptom",
+      alternateName: ["Sourab Dey", "Sdsourab"],
       url: `${SITE_URL}/about`,
-      jobTitle: "Business & Data Analytics Specialist",
-      worksFor: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+      jobTitle: "Founder & Business and Data Analytics Specialist",
+      worksFor: { "@id": `${SITE_URL}/#organization` },
+      knowsAbout: [
+        "Business Analytics",
+        "Data Analysis",
+        "Executive Dashboards",
+        "Forecasting",
+        "SQL",
+        "Python",
+        "AI Automation",
+      ],
       sameAs,
     },
     {
       "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
       name: SITE_NAME,
+      alternateName: "Finoptiv BD",
       url: SITE_URL,
       description: SITE_DESCRIPTION,
+      inLanguage: "en",
+      publisher: { "@id": `${SITE_URL}/#organization` },
     },
   ],
 };
@@ -81,20 +132,28 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
+  category: "Business & Data Analytics",
+  authors: [{ name: "Sourav Dey Soptom", url: `${SITE_URL}/about` }],
+  creator: "Sourav Dey Soptom",
+  publisher: SITE_NAME,
   keywords: [
     "Finoptiv",
+    "Finoptiv BD",
+    "Finoptiv Analytics",
+    "Sourav Dey Soptom",
     "business analytics",
     "data analysis",
     "business analysis",
-    "data analytics",
+    "data analytics Bangladesh",
     "dashboard development",
+    "Power BI dashboard",
     "SQL",
     "Python",
-    "forecasting",
+    "demand forecasting",
     "AI automation",
     "Bangladesh",
   ],
-  alternates: { canonical: "/" },
+  manifest: "/manifest.webmanifest",
   icons: {
     icon: "/logo-icon-square.png",
     apple: "/logo-icon-square.png",
@@ -121,6 +180,14 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     images: ["/api/og"],
   },
+  ...(googleVerification || bingVerification
+    ? {
+        verification: {
+          ...(googleVerification ? { google: googleVerification } : {}),
+          ...(bingVerification ? { other: { "msvalidate.01": bingVerification } } : {}),
+        },
+      }
+    : {}),
   robots: {
     index: true,
     follow: true,
