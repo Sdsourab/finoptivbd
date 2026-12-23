@@ -1,64 +1,74 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+
+const SHOWCASE_ITEMS = [
+  {
+    src: "/brand/bi-dashboard.webp",
+    tag: "Dashboards & BI",
+    title: "Executive KPI Reporting",
+    description:
+      "Clean, single-page performance dashboards highlighting revenue, margin, churn, and segment trends at a glance.",
+    href: "/services/dashboard-analytics",
+    alt: "Clean executive business intelligence dashboard mockup with emerald and lime charts",
+  },
+  {
+    src: "/brand/forecast-chart.webp",
+    tag: "Forecasting",
+    title: "Demand & Revenue Scenarios",
+    description:
+      "Time-series projections with confidence bands so teams can plan inventory, cash flow, and growth targets realistically.",
+    href: "/services/forecasting",
+    alt: "Revenue forecasting line chart with confidence interval fan band on dark emerald background",
+  },
+  {
+    src: "/brand/data-workflow.webp",
+    tag: "Automation",
+    title: "Repeatable Data Pipelines",
+    description:
+      "Messy exports turned into clean, validated SQL and Python workflows that refresh executive reports automatically.",
+    href: "/services/sql-python",
+    alt: "Isometric illustration showing raw spreadsheets flowing into an automated executive analytics report",
+  },
+];
 
 export function BrandProof() {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-20 md:px-6">
-      <div className="max-w-2xl">
-        <p className="font-mono text-caption uppercase tracking-[0.18em] text-lime-accent">Visual proof</p>
-        <h2 className="mt-3 font-display text-display-2 font-semibold text-white">
-          A brand built around analysis, dashboards, and real business communication.
-        </h2>
-        <p className="mt-4 text-body text-text-secondary">
-          The visual system is designed to make complex work feel structured, credible, and easy to understand.
-        </p>
-      </div>
-
-      <div className="mt-10 grid gap-5 lg:grid-cols-[1.25fr_0.875fr]">
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-white p-6 shadow-signature md:p-10">
-          <Image
-            src="/brand/wordmark-light.webp"
-            alt="Finoptiv wordmark"
-            width={1400}
-            height={438}
-            sizes="(min-width: 1024px) 620px, 100vw"
-            className="h-auto w-full object-contain"
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-5">
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-bg-card p-4">
-            <Image
-              src="/brand/sample-01.webp"
-              alt="Finoptiv analytics dashboard visual sample"
-              width={1000}
-              height={667}
-              sizes="(min-width: 1024px) 240px, 50vw"
-              className="h-full w-full object-cover"
-            />
-          </div>
-
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-bg-card p-4">
-            <Image
-              src="/brand/sample-02.webp"
-              alt="Finoptiv branded research visual sample"
-              width={1000}
-              height={667}
-              sizes="(min-width: 1024px) 240px, 50vw"
-              className="h-full w-full object-cover"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-bg-card p-2 shadow-signature">
-        <Image
-          src="/proof-wall.webp"
-          alt="Finoptiv analytics dashboards, charts, research visuals, and business communication examples"
-          width={1200}
-          height={420}
-          sizes="(min-width: 1024px) 1136px, 100vw"
-          className="h-auto w-full rounded-xl object-cover"
-        />
+    <section className="mx-auto max-w-6xl px-4 py-16 md:px-6">
+      <div className="grid gap-8 md:grid-cols-3">
+        {SHOWCASE_ITEMS.map((item) => (
+          <Link
+            key={item.src}
+            href={item.href}
+            className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-bg-card transition-all duration-300 hover:-translate-y-1 hover:border-lime-accent/35"
+          >
+            <div className="aspect-[4/3] w-full overflow-hidden bg-[#062E27]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={item.src}
+                alt={item.alt}
+                width={1152}
+                height={864}
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              />
+            </div>
+            <div className="flex flex-1 flex-col p-6">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-lime-accent">
+                {item.tag}
+              </p>
+              <h3 className="mt-2 font-display text-xl font-semibold text-white">
+                {item.title}
+              </h3>
+              <p className="mt-2 text-small leading-6 text-text-secondary">
+                {item.description}
+              </p>
+              <span className="mt-auto inline-flex items-center gap-1 pt-5 text-caption font-semibold text-white/80 group-hover:text-lime-accent">
+                Explore service
+                <ArrowUpRight size={14} aria-hidden />
+              </span>
+            </div>
+          </Link>
+        ))}
       </div>
     </section>
   );

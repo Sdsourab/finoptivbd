@@ -23,6 +23,9 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
+    // Vercel Services (Beta) does not expose the /_next/image optimizer route.
+    // All static brand assets are pre-compressed to WebP in public/brand/.
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",

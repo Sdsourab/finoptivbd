@@ -3,13 +3,24 @@
 @tailwind utilities;
 
 @layer base {
-  body {
-    @apply bg-bg-main text-text-primary font-body;
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Accessibility floor: visible keyboard focus on every interactive element */
+  body {
+    @apply bg-bg-main text-text-primary font-body;
+    text-rendering: optimizeLegibility;
+  }
+
   :focus-visible {
     @apply outline outline-2 outline-offset-2 outline-lime-accent;
+  }
+
+  ::selection {
+    background: #b7e000;
+    color: #041814;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -25,24 +36,14 @@
 }
 
 @layer utilities {
-  .glass {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(20px);
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
-}
-@keyframes float-a {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(3%, -4%) scale(1.06); }
-}
-@keyframes float-b {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(-4%, 3%) scale(1.08); }
-}
-@keyframes dash-flow {
-  to { stroke-dashoffset: -200; }
-}
-@keyframes dot-pulse {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 0.7; }
+
+  .hero-ambient {
+    background:
+      radial-gradient(60% 55% at 74% 38%, rgba(11, 142, 76, 0.22) 0%, rgba(4, 24, 20, 0) 70%),
+      radial-gradient(45% 45% at 18% 12%, rgba(183, 224, 0, 0.07) 0%, rgba(4, 24, 20, 0) 72%),
+      #041814;
+  }
 }

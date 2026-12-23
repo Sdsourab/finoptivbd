@@ -1,25 +1,52 @@
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { Hero } from "@/components/Hero";
+import { ShowcaseTabs } from "@/components/ShowcaseTabs";
+import { FaqAccordion } from "@/components/FaqAccordion";
 import { SearchBox } from "@/components/SearchBox";
 import { ArticleCard } from "@/components/ArticleCard";
-import { BrandProof } from "@/components/BrandProof";
 import { HireMeButton } from "@/components/HireMeButton";
 import { getArticles } from "@/lib/api";
-import { SERVICES } from "@/lib/constants";
+import { OWNER_EMAIL, SERVICES } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Business & Data Analytics Solutions",
   description:
-    "Finoptiv provides business analysis, data analytics, dashboards, forecasting, SQL/Python solutions, and practical AI-enabled analytics.",
+    "Finoptiv provides business analysis, data analytics, executive dashboards, forecasting, SQL/Python automation, and practical AI-enabled analytics.",
 };
 
-const steps = [
-  ["01", "Understand the problem", "We start with the business question, not the chart."],
-  ["02", "Work with the data", "Clean, structure, explore, and test the evidence."],
-  ["03", "Build the insight", "Turn analysis into dashboards, forecasts, and clear findings."],
-  ["04", "Support the decision", "Deliver recommendations that a real team can use."],
+const TOOLKIT = [
+  "SQL & Databases",
+  "Python & Pandas",
+  "Power BI & Looker",
+  "Excel Modeling",
+  "Demand Forecasting",
+  "AI Automation",
+];
+
+const PROCESS_STEPS = [
+  {
+    step: "01",
+    title: "Share the question",
+    detail: "Send a short brief via email with your goal, current data, and target date—no technical jargon needed.",
+  },
+  {
+    step: "02",
+    title: "Clear scope & quote",
+    detail: "Receive exact deliverables, timeline, and fixed pricing in writing before any work starts.",
+  },
+  {
+    step: "03",
+    title: "Analysis & review",
+    detail: "Review clean drafts with transparent assumptions, real checks, and quick feedback loops.",
+  },
+  {
+    step: "04",
+    title: "Final handoff",
+    detail: "Get executive-ready reports, dashboards, and documented code your team owns completely.",
+  },
 ];
 
 export default async function HomePage() {
@@ -29,172 +56,296 @@ export default async function HomePage() {
   ]);
   const featured = caseStudies.slice(0, 3);
   const recent = posts.slice(0, 3);
+  const featuredGridClass =
+    featured.length === 1
+      ? "mt-10 max-w-2xl"
+      : featured.length === 2
+        ? "mt-10 grid grid-cols-1 gap-7 md:grid-cols-2"
+        : "mt-10 grid grid-cols-1 gap-7 md:grid-cols-3";
+  const recentGridClass =
+    recent.length === 1
+      ? "mt-8 max-w-2xl"
+      : recent.length === 2
+        ? "mt-8 grid grid-cols-1 gap-7 md:grid-cols-2"
+        : "mt-8 grid grid-cols-1 gap-7 md:grid-cols-3";
 
   return (
     <>
       <Hero />
 
-      <section className="mx-auto max-w-6xl px-4 pt-14 md:px-6">
-        <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-bg-card/70 p-3 md:grid-cols-4">
-          {[
-            ["Business", "Analysis"],
-            ["Data", "Analytics"],
-            ["Decision", "Dashboards"],
-            ["Forecast", "Intelligence"],
-          ].map(([a, b]) => (
-            <div key={a + b} className="rounded-xl bg-bg-main/60 p-4">
-              <div className="font-mono text-caption uppercase tracking-wide text-text-muted">{a}</div>
-              <div className="mt-1 text-small font-semibold text-white">{b}</div>
-            </div>
-          ))}
+      {/* Core toolkit band — crisp light contrast */}
+      <section className="border-b border-[#062E27]/10 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-4 px-4 py-6 md:px-6">
+          <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5B726D]">
+            Core toolkit
+          </span>
+          <div className="flex flex-wrap items-center gap-x-7 gap-y-2 text-[13.5px] font-medium text-[#1C332E]">
+            {TOOLKIT.map((tool) => (
+              <span key={tool}>{tool}</span>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-20 md:px-6">
-        <div className="max-w-2xl">
-          <p className="font-mono text-caption uppercase tracking-[0.18em] text-lime-accent">
-            What Finoptiv does
-          </p>
-          <h2 className="mt-3 font-display text-display-2 font-semibold">
-            Analytics that connects to a business decision.
-          </h2>
-          <p className="mt-4 text-body text-text-secondary">
-            From messy data to a clear answer: analysis, dashboards, forecasting, automation, and practical business recommendations.
-          </p>
+      {/* Interactive deliverables showcase — soft studio surface */}
+      <section className="bg-[#F4F7F6] py-20 md:py-24">
+        <div className="mx-auto max-w-6xl px-4 md:px-6">
+          <div className="max-w-2xl">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#0B8E4C]">
+              What you receive
+            </p>
+            <h2 className="mt-3 font-display text-display-2 font-semibold text-[#062E27]">
+              Clean deliverables built for real decisions.
+            </h2>
+            <p className="mt-4 text-body leading-relaxed text-[#455B56]">
+              Explore examples of how Finoptiv turns raw business exports into reporting,
+              forecasts, and repeatable workflows.
+            </p>
+          </div>
+          <div className="mt-10">
+            <ShowcaseTabs />
+          </div>
         </div>
+      </section>
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {SERVICES.map((service, index) => (
+      {/* Editorial service ledger — deep forest surface */}
+      <section className="bg-[#041814] py-20 md:py-24">
+        <div className="mx-auto max-w-6xl px-4 md:px-6">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-lime-accent">
+                Services
+              </p>
+              <h2 className="mt-3 font-display text-display-2 font-semibold text-white">
+                Focused capabilities, zero agency bloat.
+              </h2>
+            </div>
             <Link
-              key={service.href}
-              href={service.href}
-              className="group rounded-2xl border border-white/10 bg-bg-card p-6 transition-all hover:-translate-y-0.5 hover:border-lime-accent/40 hover:bg-bg-hover"
+              href="/services"
+              className="inline-flex items-center gap-1.5 text-small font-semibold text-lime-accent hover:underline"
             >
-              <div className="font-mono text-caption text-lime-accent">0{index + 1}</div>
-              <h3 className="mt-8 font-display text-display-4 font-medium text-white group-hover:text-lime-accent">
-                {service.title}
-              </h3>
-              <p className="mt-3 text-small leading-6 text-text-secondary">{service.short}</p>
-              <div className="mt-6 text-caption font-semibold text-white/70 group-hover:text-white">
-                Explore service →
-              </div>
+              View all services
+              <ArrowUpRight size={15} aria-hidden />
             </Link>
-          ))}
-        </div>
-      </section>
-
-      <BrandProof />
-
-      <section className="mx-auto max-w-6xl px-4 py-20 md:px-6">
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="font-mono text-caption uppercase tracking-[0.18em] text-lime-accent">
-              Case studies
-            </p>
-            <h2 className="mt-3 font-display text-display-2 font-semibold">
-              Proof before promises.
-            </h2>
           </div>
-          <Link href="/work" className="text-small font-semibold text-lime-accent hover:underline">
-            View all work →
-          </Link>
-        </div>
 
-        {featured.length > 0 ? (
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {featured.map((a) => (
-              <ArticleCard key={a.id} article={a} />
+          <div className="mt-12 grid divide-y divide-white/10 border-y border-white/10 md:grid-cols-2 md:gap-x-12 md:divide-y-0">
+            {SERVICES.map((service, index) => (
+              <Link
+                key={service.href}
+                href={service.href}
+                className="group flex items-start justify-between gap-6 border-white/10 py-7 transition-colors hover:bg-white/[0.02] md:border-b md:px-3"
+              >
+                <div className="flex gap-5">
+                  <span className="mt-1 font-mono text-caption tabular-nums text-lime-accent">
+                    0{index + 1}
+                  </span>
+                  <div>
+                    <h3 className="font-display text-xl font-semibold text-white transition-colors group-hover:text-lime-accent">
+                      {service.title}
+                    </h3>
+                    <p className="mt-2 max-w-md text-small leading-6 text-text-secondary">
+                      {service.short}
+                    </p>
+                  </div>
+                </div>
+                <ArrowUpRight
+                  size={18}
+                  aria-hidden
+                  className="mt-1 shrink-0 text-white/40 transition-all duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-lime-accent"
+                />
+              </Link>
             ))}
           </div>
-        ) : (
-          <div className="mt-10 rounded-2xl border border-white/10 bg-bg-card p-8">
-            <p className="text-body text-text-secondary">
-              Case studies are being organized into the public work library. The site is ready for new projects and analysis write-ups.
-            </p>
-          </div>
-        )}
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-20 md:px-6">
-        <div className="grid gap-6 md:grid-cols-4">
-          {steps.map(([n, t, s]) => (
-            <div key={n} className="rounded-2xl border border-white/10 bg-bg-card p-6">
-              <div className="font-mono text-caption text-lime-accent">{n}</div>
-              <h3 className="mt-8 font-display text-display-4 font-medium">{t}</h3>
-              <p className="mt-3 text-small leading-6 text-text-secondary">{s}</p>
-            </div>
-          ))}
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-20 md:px-6">
-        <div className="grid gap-8 rounded-3xl border border-lime-accent/20 bg-gradient-to-br from-bg-card to-bg-main p-8 md:grid-cols-[1fr_auto] md:items-center md:p-12">
-          <div>
-            <p className="font-mono text-caption uppercase tracking-[0.18em] text-lime-accent">
-              Meet the analyst
-            </p>
-            <h2 className="mt-3 font-display text-display-2 font-semibold">
-              Sourav Dey Soptom
-            </h2>
-            <p className="mt-4 max-w-2xl text-body leading-7 text-text-secondary">
-              Business &amp; Data Analytics practitioner building practical solutions at the intersection of management, data, and technology. The goal is simple: make complex information easier to trust, understand, and act on.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2 font-mono text-caption uppercase tracking-wide text-white/55">
-              <span className="rounded-full border border-white/10 px-3 py-1.5">Business Analysis</span>
-              <span className="rounded-full border border-white/10 px-3 py-1.5">SQL</span>
-              <span className="rounded-full border border-white/10 px-3 py-1.5">Python</span>
-              <span className="rounded-full border border-white/10 px-3 py-1.5">BI</span>
-              <span className="rounded-full border border-white/10 px-3 py-1.5">AI</span>
+      {/* Featured Case Studies — bright white editorial surface */}
+      <section className="bg-white py-20 md:py-24">
+        <div className="mx-auto max-w-6xl px-4 md:px-6">
+          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-xl">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#0B8E4C]">
+                Selected work
+              </p>
+              <h2 className="mt-3 font-display text-display-2 font-semibold text-[#062E27]">
+                Proof before promises.
+              </h2>
             </div>
+            <Link
+              href="/work"
+              className="inline-flex items-center gap-1.5 text-small font-semibold text-[#062E27] hover:text-[#0B8E4C]"
+            >
+              Browse all case studies
+              <ArrowUpRight size={15} aria-hidden />
+            </Link>
           </div>
-          <Link
-            href="/about"
-            className="inline-flex items-center justify-center rounded-md border border-white/15 px-5 py-2.5 text-small font-semibold text-white hover:bg-white/5"
-          >
-            About Finoptiv →
-          </Link>
+
+          {featured.length > 0 ? (
+            <div className={featuredGridClass}>
+              {featured.map((article) => (
+                <ArticleCard key={article.id} article={article} variant="light" />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-10 rounded-2xl border border-[#062E27]/12 bg-[#F4F7F6] p-8">
+              <p className="text-body text-[#455B56]">
+                New case studies are being prepared for the public library. Meanwhile, explore our
+                service deliverables above or send an email to see relevant sample work.
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-20 md:px-6">
-        <div className="flex items-end justify-between gap-5">
-          <div>
-            <p className="font-mono text-caption uppercase tracking-[0.18em] text-lime-accent">
-              Insights
+      {/* Transparent 4-step ordering process */}
+      <section className="border-t border-[#062E27]/10 bg-[#F4F7F6] py-20 md:py-24">
+        <div className="mx-auto max-w-6xl px-4 md:px-6">
+          <div className="max-w-2xl">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#0B8E4C]">
+              How it works
             </p>
-            <h2 className="mt-3 font-display text-display-2 font-semibold">
-              Useful thinking, not filler.
+            <h2 className="mt-3 font-display text-display-2 font-semibold text-[#062E27]">
+              Straightforward from brief to delivery.
             </h2>
           </div>
-          <Link href="/writing" className="text-small font-semibold text-lime-accent hover:underline">
-            View writing →
-          </Link>
-        </div>
-        <div className="mt-8">
-          <SearchBox />
-        </div>
-        {recent.length > 0 && (
-          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {recent.map((a) => (
-              <ArticleCard key={a.id} article={a} />
+
+          <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {PROCESS_STEPS.map((item) => (
+              <div key={item.step} className="border-t-2 border-[#062E27]/15 pt-5">
+                <span className="font-mono text-caption font-semibold tabular-nums text-[#0B8E4C]">
+                  {item.step}
+                </span>
+                <h3 className="mt-3 font-display text-lg font-semibold text-[#062E27]">
+                  {item.title}
+                </h3>
+                <p className="mt-2.5 text-small leading-6 text-[#455B56]">{item.detail}</p>
+              </div>
             ))}
           </div>
-        )}
+        </div>
       </section>
 
-      <section className="border-t border-white/10 bg-deep-forest-green">
-        <div className="mx-auto max-w-6xl px-4 py-20 md:px-6 md:py-24">
-          <p className="font-mono text-caption uppercase tracking-[0.18em] text-lime-accent">
-            Ready to work together?
+      {/* Founder & Direct Access */}
+      <section className="bg-[#041814] py-20 md:py-24">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 md:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
+          <div>
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-lime-accent">
+              Direct collaboration
+            </p>
+            <h2 className="mt-3 font-display text-display-2 font-semibold text-white">
+              Work directly with Sourav Dey Soptom.
+            </h2>
+            <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-text-secondary">
+              No account managers or junior hand-offs. You speak directly with the Business &amp;
+              Data Analytics specialist scoping the question, cleaning the evidence, and building
+              your final deliverable.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <HireMeButton pageTitle="Homepage Founder" label="Discuss your project" />
+              <Link
+                href="/about"
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-white/15 px-5 text-small font-semibold text-white transition-colors hover:border-white/30 hover:bg-white/[0.06]"
+              >
+                About Finoptiv
+              </Link>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-white/10 bg-[#072620] p-7 md:p-8">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-text-muted">
+              What clients value
+            </p>
+            <dl className="mt-5 divide-y divide-white/10">
+              {[
+                ["Response time", "Typically within 24 hours"],
+                ["Engagement model", "Fixed scope or milestone-based"],
+                ["Confidentiality", "Private handling & NDA friendly"],
+                ["Ownership", "You keep dashboards, data & code"],
+              ].map(([label, value]) => (
+                <div key={label} className="flex flex-wrap items-baseline justify-between gap-2 py-3.5">
+                  <dt className="text-small text-text-muted">{label}</dt>
+                  <dd className="text-small font-semibold text-white">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      {/* Insights & Search — crisp white band */}
+      <section className="bg-white py-20 md:py-24">
+        <div className="mx-auto max-w-6xl px-4 md:px-6">
+          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div>
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#0B8E4C]">
+                Insights
+              </p>
+              <h2 className="mt-3 font-display text-display-2 font-semibold text-[#062E27]">
+                Practical notes &amp; analysis.
+              </h2>
+            </div>
+            <Link
+              href="/writing"
+              className="inline-flex items-center gap-1.5 text-small font-semibold text-[#062E27] hover:text-[#0B8E4C]"
+            >
+              View all insights
+              <ArrowUpRight size={15} aria-hidden />
+            </Link>
+          </div>
+
+          <div className="mt-8">
+            <SearchBox variant="light" />
+          </div>
+
+          {recent.length > 0 && (
+            <div className={recentGridClass}>
+              {recent.map((article) => (
+                <ArticleCard key={article.id} article={article} variant="light" />
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Pre-order FAQ */}
+      <section className="border-t border-[#062E27]/10 bg-[#F4F7F6] py-20 md:py-24">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 md:px-6 lg:grid-cols-[0.8fr_1.2fr]">
+          <div>
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#0B8E4C]">
+              FAQ
+            </p>
+            <h2 className="mt-3 font-display text-display-2 font-semibold text-[#062E27]">
+              Before you reach out.
+            </h2>
+            <p className="mt-4 text-body leading-relaxed text-[#455B56]">
+              Quick answers to the most common questions about starting an analytics project.
+            </p>
+          </div>
+          <FaqAccordion />
+        </div>
+      </section>
+
+      {/* Final conversion CTA */}
+      <section className="hero-ambient border-t border-white/10 py-20 md:py-28">
+        <div className="mx-auto max-w-4xl px-4 text-center md:px-6">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-lime-accent">
+            Ready when you are
           </p>
-          <h2 className="mt-3 max-w-3xl font-display text-display-2 font-semibold text-white">
-            Bring the business question. Finoptiv will help turn it into something measurable.
+          <h2 className="mt-4 font-display text-display-2 font-semibold text-white">
+            Bring the business question. Leave with a clear, measurable answer.
           </h2>
-          <p className="mt-4 max-w-2xl text-body text-white/70">
-            Email Sourav directly or copy the address to start the conversation.
+          <p className="mx-auto mt-5 max-w-xl text-body leading-relaxed text-text-secondary">
+            Email your goal directly and get a clear scope, timeline, and honest recommendation
+            before making any commitment.
           </p>
-          <div className="mt-7">
-            <HireMeButton pageTitle="Homepage CTA" />
+          <div className="mt-9 flex flex-col items-center justify-center gap-4">
+            <HireMeButton pageTitle="Homepage Bottom CTA" label="Start a project" />
+            {OWNER_EMAIL && (
+              <p className="text-caption text-text-muted">
+                Direct email: <span className="font-mono text-white/80">{OWNER_EMAIL}</span> · Typical reply within 24 hours
+              </p>
+            )}
           </div>
         </div>
       </section>

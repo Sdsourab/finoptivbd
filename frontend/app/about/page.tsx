@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { HireMeButton } from "@/components/HireMeButton";
 
 export const metadata = {
@@ -9,54 +10,79 @@ export const metadata = {
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-16 md:px-6 md:py-20">
-      <p className="font-mono text-caption uppercase tracking-[0.18em] text-lime-accent">About</p>
-      <h1 className="mt-3 max-w-3xl font-display text-display-2 font-semibold">
-        Business thinking, data work, and technology in one place.
+    <div className="mx-auto max-w-5xl px-4 py-16 md:px-6 md:py-24">
+      <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-lime-accent">
+        About
+      </p>
+      <h1 className="mt-4 max-w-3xl font-display text-display-2 font-semibold text-white">
+        Business thinking, data craft, and technology under one roof.
       </h1>
-      <p className="mt-5 max-w-3xl text-lg leading-8 text-text-secondary">
-        Finoptiv is a focused analytics practice built by Sourav Dey Soptom to turn business questions into clearer analysis, better dashboards, useful forecasts, and practical technology solutions.
+      <p className="mt-5 max-w-3xl text-[17px] leading-relaxed text-text-secondary">
+        Finoptiv is a focused analytics practice led by Sourav Dey Soptom—built to turn business
+        questions into clear analysis, executive dashboards, realistic forecasts, and repeatable
+        workflows.
       </p>
 
-      <div className="mt-12 grid gap-6 md:grid-cols-2">
-        <section className="rounded-2xl border border-white/10 bg-bg-card p-7">
-          <p className="font-mono text-caption uppercase tracking-wide text-lime-accent">
+      <div className="mt-12 grid gap-8 md:grid-cols-2">
+        <section className="rounded-2xl border border-white/10 bg-bg-card p-8">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-lime-accent">
             The approach
           </p>
-          <h2 className="mt-3 font-display text-display-3 font-medium">
+          <h2 className="mt-3 font-display text-xl font-semibold text-white">
             Start from the decision.
           </h2>
-          <p className="mt-4 text-small leading-6 text-text-secondary">
-            Good analytics is not a collection of charts. It starts with what someone needs to decide, then works backward to the data, method, output, and recommendation.
+          <p className="mt-3 text-small leading-6 text-text-secondary">
+            Strong analytics isn&apos;t a pile of charts. Every project begins with what you need to
+            decide, then works backward to the data, method, validation, and recommendation.
           </p>
         </section>
 
-        <section className="rounded-2xl border border-white/10 bg-bg-card p-7">
-          <p className="font-mono text-caption uppercase tracking-wide text-lime-accent">
-            The stack
+        <section className="rounded-2xl border border-white/10 bg-bg-card p-8">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-lime-accent">
+            The toolkit
           </p>
-          <h2 className="mt-3 font-display text-display-3 font-medium">
+          <h2 className="mt-3 font-display text-xl font-semibold text-white">
             Business × Data × Technology.
           </h2>
-          <p className="mt-4 text-small leading-6 text-text-secondary">
-            SQL, Python, business analysis, data visualization, forecasting, AI, and web-based analytical tools are used where they genuinely improve the outcome.
+          <p className="mt-3 text-small leading-6 text-text-secondary">
+            SQL, Python, BI dashboards, forecasting, statistical analysis, and practical AI
+            automation—applied only where they measurably improve the outcome.
           </p>
         </section>
       </div>
 
-      <section className="mt-8 rounded-3xl border border-lime-accent/20 bg-gradient-to-br from-bg-card to-bg-main p-8 md:p-10">
-        <p className="font-mono text-caption uppercase tracking-wide text-lime-accent">
-          Founder / analyst
+      <section className="mt-10 rounded-3xl border border-white/10 bg-[#072620] p-8 md:p-12">
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-lime-accent">
+          Founder / Lead Analyst
         </p>
-        <h2 className="mt-3 font-display text-display-2 font-semibold">Sourav Dey Soptom</h2>
-        <p className="mt-4 max-w-3xl text-body leading-7 text-text-secondary">
-          A BBA Management student and technology-focused builder interested in business analysis, data analytics, management information systems, AI, and practical digital products.
+        <h2 className="mt-3 font-display text-display-2 font-semibold text-white">
+          Sourav Dey Soptom
+        </h2>
+        <p className="mt-4 max-w-3xl text-body leading-relaxed text-text-secondary">
+          A BBA Management student and technology-focused builder working across business analysis,
+          data analytics, management information systems, AI automation, and practical digital
+          products.
         </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <HireMeButton pageTitle="About" />
+
+        <ul className="mt-6 grid gap-3 text-small text-white/85 sm:grid-cols-2">
+          {[
+            "Direct collaboration with zero agency hand-offs",
+            "Transparent assumptions and reproducible code",
+            "Clear scope, pricing & timeline before starting",
+            "Confidential data handling & NDA friendly",
+          ].map((item) => (
+            <li key={item} className="flex items-center gap-2.5">
+              <Check size={15} className="shrink-0 text-lime-accent" aria-hidden />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          <HireMeButton pageTitle="About" label="Start a project" />
           <Link
             href="/work"
-            className="inline-flex items-center rounded-md border border-white/15 px-5 py-2.5 text-small font-semibold hover:bg-white/5"
+            className="inline-flex h-11 items-center rounded-lg border border-white/15 px-5 text-small font-semibold text-white hover:bg-white/5"
           >
             Explore the work →
           </Link>
