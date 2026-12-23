@@ -11,7 +11,38 @@ const TRUST_POINTS = [
 export function Hero() {
   return (
     <section className="hero-ambient relative overflow-hidden border-b border-white/[0.08]">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:px-6 md:py-24 lg:grid-cols-[1.02fr_0.98fr] lg:gap-14 lg:py-28">
+      {/* Subtle animated vector signal curve (no dot-grid clutter) */}
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 1440 520"
+        fill="none"
+        preserveAspectRatio="xMidYMid slice"
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-70"
+      >
+        <defs>
+          <linearGradient id="hero-curve-lime" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#0B8E4C" stopOpacity="0" />
+            <stop offset="45%" stopColor="#B7E000" stopOpacity="0.45" />
+            <stop offset="100%" stopColor="#16C784" stopOpacity="0.08" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M -40 430 C 260 320, 480 460, 780 280 S 1180 120, 1480 180"
+          stroke="url(#hero-curve-lime)"
+          strokeWidth="1.6"
+          strokeDasharray="10 14"
+          className="animate-signal-flow"
+        />
+        <path
+          d="M -40 120 C 310 210, 560 60, 880 190 S 1220 340, 1480 260"
+          stroke="rgba(255,255,255,0.06)"
+          strokeWidth="1"
+        />
+        <circle cx="780" cy="280" r="4" fill="#B7E000" className="animate-node-breathe" />
+        <circle cx="1140" cy="182" r="3.5" fill="#16C784" className="animate-node-breathe" />
+      </svg>
+
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:px-6 md:py-24 lg:grid-cols-[1.02fr_0.98fr] lg:gap-14 lg:py-28">
         <div>
           <p className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-lime-accent">
             Business &amp; Data Analytics
@@ -30,7 +61,7 @@ export function Hero() {
             <HireMeButton pageTitle="Homepage Hero" label="Start a project" />
             <Link
               href="/work"
-              className="inline-flex h-11 items-center justify-center rounded-lg border border-white/15 bg-white/[0.03] px-5 text-small font-semibold text-white transition-colors hover:border-white/30 hover:bg-white/[0.08]"
+              className="inline-flex h-11 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] px-5 text-small font-semibold text-white transition-colors hover:border-lime-accent/35 hover:bg-white/[0.08]"
             >
               View case studies
             </Link>
@@ -47,7 +78,7 @@ export function Hero() {
         </div>
 
         <div className="relative">
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#041A16] shadow-signature">
+          <div className="overflow-hidden rounded-2xl border border-white/12 bg-[#041A16] shadow-signature">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/brand/hero-showcase.webp"

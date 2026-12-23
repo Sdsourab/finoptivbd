@@ -6,7 +6,7 @@ import { Plus } from "lucide-react";
 const FAQS = [
   {
     q: "What do I need to send to get started?",
-    a: "Just a short email describing the business question you want answered, what data you currently have (Excel, CSV, SQL, or exports), and your preferred timeline. You don't need a technical specification.",
+    a: "Just a short note using the composer below describing your business question, what data you currently have (Excel, CSV, SQL, or exports), and your preferred timeline. You don't need a technical specification.",
   },
   {
     q: "How are projects scoped and priced?",
@@ -26,7 +26,7 @@ export function FaqAccordion() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <div className="divide-y divide-[#062E27]/12 border-y border-[#062E27]/12">
+    <div className="divide-y divide-white/10 border-y border-white/10">
       {FAQS.map((item, idx) => {
         const isOpen = openIndex === idx;
         return (
@@ -35,22 +35,22 @@ export function FaqAccordion() {
               type="button"
               aria-expanded={isOpen}
               onClick={() => setOpenIndex(isOpen ? null : idx)}
-              className="flex w-full items-center justify-between gap-6 py-5 text-left transition-colors hover:text-[#0B8E4C]"
+              className="flex w-full items-center justify-between gap-6 py-5 text-left transition-colors hover:text-lime-accent"
             >
-              <span className="font-display text-lg font-semibold text-[#062E27]">
+              <span className="font-display text-lg font-semibold text-white">
                 {item.q}
               </span>
               <Plus
                 size={19}
                 aria-hidden
                 className={[
-                  "shrink-0 text-[#0B8E4C] transition-transform duration-200",
+                  "shrink-0 text-lime-accent transition-transform duration-200",
                   isOpen ? "rotate-45" : "",
                 ].join(" ")}
               />
             </button>
             {isOpen && (
-              <p className="max-w-3xl pb-6 text-body leading-relaxed text-[#455B56]">
+              <p className="max-w-3xl pb-6 text-body leading-relaxed text-text-secondary">
                 {item.a}
               </p>
             )}

@@ -1,6 +1,6 @@
 import { extractErrorMessage } from "./api";
 import { supabase } from "./supabaseClient";
-import type { Article, GalleryItem, Prediction, Service } from "./types";
+import type { Article, ContactMessage, GalleryItem, MessageStatus, Prediction, Service } from "./types";
 
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL || "";
 const API_BASE = `${API_ORIGIN}/api/backend`;
@@ -78,4 +78,13 @@ export const adminApi = {
     }),
   deleteGalleryItem: (id: string) =>
     authedFetch<void>(`/admin/gallery/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  listMessages: () => authedFetch<ContactMessage[]>("/admin/messages"),
+  updateMessageStatus: (id: string, status: MessageStatus) =>
+    authedFetch<ContactMessage>(`/admin/messages/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  deleteMessage: (id: string) =>
+    authedFetch<void>(`/admin/messages/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };

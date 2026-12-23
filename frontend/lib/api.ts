@@ -1,8 +1,10 @@
 import type {
   Article,
   Category,
+  ContactSubmitResult,
   ContentType,
   GalleryItem,
+  InquiryType,
   Methodology,
   PipelineRun,
   Prediction,
@@ -206,4 +208,32 @@ export async function requestDownload(articleId: string, email: string): Promise
       extractErrorMessage(body, "Request failed. Please try again."),
     );
   }
+}
+
+export async function submitContactMessage(payload: {
+  name: string;
+  email: string;
+  inquiry_type: InquiryType;
+  subject: string;
+  message: string;
+  page_context?: string;
+  timeline?: string;
+  website?: string;
+}): Promise<ContactSubmitResult> {
+  const res = await fetch(apiBase() + "/contact", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(
+      "/contact",
+      res.status,
+      extractErrorMessage(body, "Message could not be sent right now. Please try again."),
+    );
+  }
+
+  return (await res.json()) as ContactSubmitResult;
 }
