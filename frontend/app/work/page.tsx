@@ -43,17 +43,24 @@ export default async function WorkPage({
 
   const cardsClass =
     articles.length === 1
-      ? "mt-10 max-w-3xl"
-      : "mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3";
+      ? "mt-10 max-w-2xl"
+      : articles.length === 2
+        ? "mt-10 grid grid-cols-1 gap-7 md:grid-cols-2"
+        : "mt-10 grid grid-cols-1 gap-7 md:grid-cols-2 xl:grid-cols-3";
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-16 md:px-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+    <div className="mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-24">
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
-          <p className="font-mono text-caption uppercase tracking-[0.18em] text-lime-accent">Work</p>
-          <h1 className="mt-2 font-display text-display-2 font-semibold">Case studies &amp; projects</h1>
-          <p className="mt-2 max-w-2xl text-body text-text-secondary">
-            Structured case studies — problem, data, method, result, and what it meant for the business.
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-lime-accent">
+            Work
+          </p>
+          <h1 className="mt-3 font-display text-display-2 font-semibold text-white">
+            Case studies &amp; projects
+          </h1>
+          <p className="mt-3 max-w-2xl text-body text-text-secondary">
+            Structured case studies — problem, data, method, result, and what it meant for the
+            business.
           </p>
         </div>
         <Link href="/writing" className="text-small font-semibold text-lime-accent hover:underline">
@@ -70,10 +77,16 @@ export default async function WorkPage({
         </div>
       )}
 
-      <div className="mt-8 space-y-4">
-        <MethodologyFilter options={methodologies} paramName="methodology" label="Filter by method" />
-        <MethodologyFilter options={categories} paramName="category" label="Filter by category" />
-      </div>
+      {(methodologies.length > 0 || categories.length > 0) && (
+        <div className="mt-10 space-y-4">
+          {methodologies.length > 0 && (
+            <MethodologyFilter options={methodologies} paramName="methodology" label="Filter by method" />
+          )}
+          {categories.length > 0 && (
+            <MethodologyFilter options={categories} paramName="category" label="Filter by category" />
+          )}
+        </div>
+      )}
 
       {articles.length > 0 ? (
         <div className={cardsClass}>
@@ -82,7 +95,7 @@ export default async function WorkPage({
           ))}
         </div>
       ) : (
-        <div className="mt-10 rounded-2xl border border-dashed border-white/10 bg-bg-card/35 p-8">
+        <div className="mt-10 rounded-2xl border border-white/10 bg-bg-card p-8">
           <p className="font-display text-xl font-semibold text-white">
             No published case studies match that filter yet.
           </p>
