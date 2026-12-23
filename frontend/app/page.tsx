@@ -11,14 +11,44 @@ import { ContactComposer } from "@/components/ContactComposer";
 import { Reveal, ScrollPathDivider } from "@/components/ScrollMotion";
 import { ProjectCommunity } from "@/components/ProjectCommunity";
 import { getArticles } from "@/lib/api";
-import { OWNER_EMAIL } from "@/lib/constants";
+import { OWNER_EMAIL, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/constants";
+import { FAQ_ITEMS } from "@/lib/faqs";
+import { safeJsonLd } from "@/lib/jsonLd";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Business & Data Analytics Solutions",
-  description:
-    "Finoptiv provides business analysis, data analytics, executive dashboards, forecasting, SQL/Python automation, and practical AI-enabled analytics.",
+  title: { absolute: `${SITE_NAME} | Business & Data Analytics Solutions` },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} | Business & Data Analytics Solutions`,
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    images: [{ url: "/brand/finoptiv-banner.webp", width: 1400, height: 583, alt: "Finoptiv — Data Driven. Insight Focused. Future Ready." }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} | Business & Data Analytics Solutions`,
+    description: SITE_DESCRIPTION,
+    images: ["/brand/finoptiv-banner.webp"],
+  },
+};
+
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQ_ITEMS.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: item.a,
+    },
+  })),
 };
 
 const TOOLKIT = [
@@ -76,6 +106,10 @@ export default async function HomePage() {
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(faqJsonLd) }}
+      />
       <Hero />
 
       {/* Core toolkit strip — dark forest */}

@@ -2,22 +2,54 @@ import { ServicesGrid } from "@/components/ServicesGrid";
 import { HireMeButton } from "@/components/HireMeButton";
 import { ScrollPathDivider } from "@/components/ScrollMotion";
 import { getServices } from "@/lib/api";
+import { SERVICES, SITE_NAME, SITE_URL } from "@/lib/constants";
+import { safeJsonLd } from "@/lib/jsonLd";
+import { breadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
 export const revalidate = 60;
 
-export const metadata = {
+export const metadata = buildPageMetadata({
   title: "Business & Data Analytics Services",
   description:
-    "Explore Finoptiv services for data analysis, business analysis, dashboards, forecasting, SQL/Python, and AI-enabled analytics.",
-};
+    "Explore Finoptiv services for data analysis, business analysis, executive KPI dashboards, demand forecasting, SQL/Python analytics, and practical AI automation.",
+  path: "/services",
+  keywords: ["Finoptiv services", "business analytics", "data analysis", "Power BI dashboards", "forecasting", "AI automation"],
+});
 
 export default async function ServicesPage() {
   const services = await getServices().catch(() => []);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: `${SITE_NAME} — Business & Data Analytics Services`,
+        url: `${SITE_URL}/services`,
+        mainEntity: {
+          "@type": "ItemList",
+          itemListElement: SERVICES.map((s, idx) => ({
+            "@type": "ListItem",
+            position: idx + 1,
+            name: s.title,
+            url: `${SITE_URL}${s.href}`,
+          })),
+        },
+      },
+      breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Services", path: "/services" },
+      ]),
+    ],
+  };
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 md:px-6 md:py-24">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
+      />
       <div className="max-w-3xl">
         <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-lime-accent">
           Services

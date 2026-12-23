@@ -8,6 +8,7 @@ import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import { safeJsonLd } from "@/lib/jsonLd";
 import { isSafeHref } from "@/lib/markdown";
 import { formatSocialExcerpt } from "@/lib/og";
+import { breadcrumbJsonLd, isoDurationFromMinutes } from "@/lib/seo";
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -39,10 +40,15 @@ export async function generateMetadata({ params }: { params: { slug: string } })
       alternates: { canonical: `/work/${encodedSlug}` },
       openGraph: {
         type: "article",
+        locale: "en_US",
         siteName: SITE_NAME,
         title: article.title,
         description,
         url: `${SITE_URL}/work/${encodedSlug}`,
+        publishedTime: article.published_at || article.created_at,
+        modifiedTime: article.updated_at,
+        authors: ["Sourav Dey Soptom"],
+        section: "Case Study",
         images: [{ url: image, width: 1200, height: 630, alt: article.title }],
       },
       twitter: {
@@ -70,30 +76,35 @@ export default async function CaseStudyPage({ params }: { params: { slug: string
   const encodedSlug = encodeURIComponent(article.slug);
   const safeCover = isSafeHref(article.cover_image_url) ? article.cover_image_url : null;
   const image = safeCover || `${SITE_URL}/api/og/${encodedSlug}`;
+  const timeRequired = isoDurationFromMinutes(article.reading_time_minutes);
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Article",
-    headline: article.title,
-    description: formatSocialExcerpt(article.excerpt, 180),
-    image: [image],
-    datePublished: article.published_at || article.created_at,
-    dateModified: article.updated_at,
-    articleSection: "Case Study",
-    mainEntityOfPage: {
-      "@type": "WebPage",
-      "@id": `${SITE_URL}/work/${encodedSlug}`,
-    },
-    author: {
-      "@type": "Person",
-      name: "Sourav Dey Soptom",
-      url: `${SITE_URL}/about`,
-    },
-    publisher: {
-      "@type": "Organization",
-      name: SITE_NAME,
-      url: SITE_URL,
-    },
+    "@graph": [
+      {
+        "@type": "Article",
+        headline: article.title,
+        description: formatSocialExcerpt(article.excerpt, 180),
+        image: [image],
+        inLanguage: "en",
+        datePublished: article.published_at || article.created_at,
+        dateModified: article.updated_at,
+        articleSection: "Case Study",
+        ...(timeRequired ? { timeRequired } : {}),
+        ...(article.github_url ? { isBasedOn: article.github_url } : {}),
+        mainEntityOfPage: {
+          "@type": "WebPage",
+          "@id": `${SITE_URL}/work/${encodedSlug}`,
+        },
+        author: { "@id": `${SITE_URL}/#founder` },
+        publisher: { "@id": `${SITE_URL}/#organization` },
+      },
+      breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Work", path: "/work" },
+        { name: article.title, path: `/work/${encodedSlug}` },
+      ]),
+    ],
   };
 
   return (

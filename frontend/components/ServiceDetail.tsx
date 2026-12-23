@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { HireMeButton } from "./HireMeButton";
+import { SITE_NAME, SITE_URL } from "@/lib/constants";
+import { safeJsonLd } from "@/lib/jsonLd";
+import { breadcrumbJsonLd } from "@/lib/seo";
 
 export function ServiceDetail({
   title,
@@ -8,18 +11,57 @@ export function ServiceDetail({
   deliverables,
   bestFor,
   pageTitle,
+  slug,
 }: {
   title: string;
   description: string;
   deliverables: string[];
   bestFor: string[];
   pageTitle: string;
+  slug?: string;
 }) {
+  const servicePath = slug ? `/services/${slug}` : "/services";
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Service",
+        name: `${title} — ${SITE_NAME}`,
+        serviceType: title,
+        description,
+        url: `${SITE_URL}${servicePath}`,
+        provider: { "@id": `${SITE_URL}/#organization` },
+        areaServed: [{ "@type": "Country", name: "Bangladesh" }, { "@type": "Place", name: "Worldwide" }],
+        hasOfferCatalog: {
+          "@type": "OfferCatalog",
+          name: `${title} Deliverables`,
+          itemListElement: deliverables.map((item) => ({
+            "@type": "Offer",
+            itemOffered: { "@type": "Service", name: item },
+          })),
+        },
+      },
+      breadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Services", path: "/services" },
+        { name: title, path: servicePath },
+      ]),
+    ],
+  };
+
   return (
     <div className="mx-auto max-w-5xl px-4 py-16 md:px-6 md:py-24">
-      <Link href="/services" className="text-small font-medium text-lime-accent hover:underline">
-        ← All services
-      </Link>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
+      />
+      <nav aria-label="Breadcrumb" className="text-small text-text-muted">
+        <Link href="/" className="hover:text-lime-accent">Home</Link>
+        <span className="mx-2">/</span>
+        <Link href="/services" className="hover:text-lime-accent">Services</Link>
+        <span className="mx-2">/</span>
+        <span className="text-lime-accent">{title}</span>
+      </nav>
 
       <div className="mt-8 max-w-3xl">
         <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-lime-accent">
