@@ -1,8 +1,9 @@
+import { ServicesGrid } from "@/components/ServicesGrid";
+import { HireMeButton } from "@/components/HireMeButton";
+import { ScrollPathDivider } from "@/components/ScrollMotion";
+import { getServices } from "@/lib/api";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { HireMeButton } from "@/components/HireMeButton";
-import { getServices } from "@/lib/api";
-import { SERVICES } from "@/lib/constants";
 
 export const revalidate = 60;
 
@@ -22,7 +23,7 @@ export default async function ServicesPage() {
           Services
         </p>
         <h1 className="mt-4 font-display text-display-2 font-semibold text-white">
-          Business &amp; Data Analytics solutions designed around outcomes.
+          Focused capabilities, zero agency bloat.
         </h1>
         <p className="mt-5 text-[17px] leading-relaxed text-text-secondary">
           Practical support for teams that need cleaner data, clearer reporting, reliable
@@ -30,38 +31,12 @@ export default async function ServicesPage() {
         </p>
       </div>
 
-      <div className="mt-14 grid divide-y divide-white/10 border-y border-white/10 md:grid-cols-2 md:gap-x-12 md:divide-y-0">
-        {SERVICES.map((service, index) => (
-          <Link
-            key={service.href}
-            href={service.href}
-            className="group flex items-start justify-between gap-6 border-white/10 py-8 transition-colors hover:bg-white/[0.02] md:border-b md:px-3"
-          >
-            <div className="flex gap-5">
-              <span className="mt-1 font-mono text-caption tabular-nums text-lime-accent">
-                0{index + 1}
-              </span>
-              <div>
-                <h2 className="font-display text-xl font-semibold text-white transition-colors group-hover:text-lime-accent">
-                  {service.title}
-                </h2>
-                <p className="mt-2 max-w-md text-small leading-6 text-text-secondary">
-                  {service.short}
-                </p>
-              </div>
-            </div>
-            <ArrowUpRight
-              size={18}
-              aria-hidden
-              className="mt-1 shrink-0 text-white/40 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-lime-accent"
-            />
-          </Link>
-        ))}
-      </div>
+      <ServicesGrid />
 
       {services.length > 0 && (
         <section className="mt-20">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-lime-accent">
+          <ScrollPathDivider variant="a" />
+          <p className="mt-10 font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-lime-accent">
             Live catalogue
           </p>
           <h2 className="mt-3 font-display text-display-3 font-semibold text-white">
@@ -107,11 +82,11 @@ export default async function ServicesPage() {
           Have a specific business question?
         </h2>
         <p className="mt-3 max-w-2xl text-body leading-relaxed text-text-secondary">
-          Share the problem and whatever data you already have. You will receive a clear written
+          Open the direct composer to share your goal and data—you will receive a clear written
           scope, deliverables list, and fixed quote before committing.
         </p>
         <div className="mt-7">
-          <HireMeButton pageTitle="Services" label="Request a scope" />
+          <HireMeButton pageTitle="Services" label="Write a project brief" />
         </div>
       </section>
     </div>

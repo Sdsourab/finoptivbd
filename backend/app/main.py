@@ -6,7 +6,7 @@ from supabase import Client
 
 from app.core.config import settings
 from app.db.supabase_client import get_supabase
-from app.routers import admin, articles, categories, downloads, gallery, methodologies, pipeline, predictions, search, services
+from app.routers import admin, articles, categories, contact, downloads, gallery, methodologies, pipeline, predictions, search, services
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +15,7 @@ API_PREFIX = "/api/backend"
 
 app = FastAPI(
     title="Finoptiv API",
-    version="0.3.0",
+    version="0.4.0",
     docs_url=f"{API_PREFIX}/docs",
     openapi_url=f"{API_PREFIX}/openapi.json",
 )
@@ -24,7 +24,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
     allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
@@ -49,6 +49,7 @@ api_router.include_router(services.router)
 api_router.include_router(gallery.router)
 api_router.include_router(search.router)
 api_router.include_router(downloads.router)
+api_router.include_router(contact.router)
 api_router.include_router(admin.router)
 
 

@@ -38,9 +38,12 @@ export default function AdminPage() {
       <div className="flex items-center justify-between">
         <h1 className="font-display text-display-3 font-semibold">Admin</h1>
         <div className="flex items-center gap-4">
+          <Link href="/admin/messages" className="text-small text-lime-accent hover:underline">
+            Messages
+          </Link>
           <Link href="/admin/gallery" className="text-small text-text-muted hover:text-text-primary">
             Gallery
-           </Link> 
+          </Link>
           <Link href="/admin/services" className="text-small text-text-muted hover:text-text-primary">
             Services
           </Link>

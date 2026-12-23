@@ -91,3 +91,27 @@ export interface Methodology {
   slug: string;
   description: string | null;
 }
+
+export type InquiryType = "project" | "feedback" | "question" | "other";
+export type MessageStatus = "new" | "read" | "replied";
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  inquiry_type: InquiryType;
+  subject: string;
+  message: string;
+  page_context: string | null;
+  timeline: string | null;
+  status: MessageStatus;
+  created_at: string;
+}
+
+export interface ContactSubmitResult {
+  id: string | null;
+  received: boolean;
+  stored: boolean;
+  emailed: boolean;
+  note?: string | null;
+}

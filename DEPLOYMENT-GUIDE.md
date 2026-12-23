@@ -18,9 +18,10 @@ Open **SQL Editor → New query** and run these files in this exact order, copyi
 4. `supabase/migrations/0004_gallery.sql`
 5. `supabase/migrations/0005_admin_storage_security.sql`
 6. `supabase/migrations/0006_search_and_indexes.sql`
-7. `supabase/seed.sql`
+7. `supabase/migrations/0007_contact_messages.sql`
+8. `supabase/seed.sql`
 
-Migration `0005` creates the `article-images` public bucket, keeps `datasets` private, fixes admin RLS checks, and grants image management only to signed-in Finoptiv admins. You do not need to create those two buckets manually when this migration succeeds. Migration `0006` adds missing query indexes, expands `search_articles` coverage, and adds safe non-blocking check constraints.
+Migration `0005` creates the `article-images` public bucket, keeps `datasets` private, fixes admin RLS checks, and grants image management only to signed-in Finoptiv admins. You do not need to create those two buckets manually when this migration succeeds. Migration `0006` adds missing query indexes, expands `search_articles` coverage, and adds safe non-blocking check constraints. Migration `0007` creates the `contact_messages` inbox table for the built-in email and project feedback composer (`/admin/messages`).
 
 ## 3. Create the owner admin account
 

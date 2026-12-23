@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.core.security import get_current_admin
 from app.db.supabase_client import get_supabase
 from app.main import app
-from app.routers import downloads
+from app.routers import contact, downloads
 
 
 class _FakeResult:
@@ -111,7 +111,7 @@ class _FakeQuery:
                     row.setdefault("predicted_at", now)
                 if self._table_name == "pipeline_runs":
                     row.setdefault("last_run_at", now)
-                if self._table_name == "gallery_items":
+                if self._table_name in ("gallery_items", "contact_messages"):
                     row.setdefault("created_at", now)
                 if self._table_name == "articles":
                     row.setdefault("created_at", now)
@@ -254,6 +254,7 @@ def _client_with_fake_db(extra_tables: dict | None = None) -> tuple[TestClient, 
         "predictions": [],
         "pipeline_runs": [],
         "download_requests": [],
+        "contact_messages": [],
         "admins": [{"id": "admin-uuid"}],
     }
     if extra_tables:
@@ -266,6 +267,7 @@ def _client_with_fake_db(extra_tables: dict | None = None) -> tuple[TestClient, 
 def teardown_function():
     app.dependency_overrides.clear()
     downloads._request_log.clear()
+    contact._request_log.clear()
 
 
 def test_list_articles_returns_only_published():
@@ -552,4 +554,78 @@ def test_health_ok_and_503_when_db_down():
 
     app.dependency_overrides[get_supabase] = lambda: BrokenSupabase()
     down = TestClient(app).get("/api/backend/health")
+    assert down.status_code == 503
+
+
+def test_contact_submission_honeypot_and_admin_inbox(monkeypatch):
+    monkeypatch.setattr(contact, "_send_via_resend", lambda _payload: False)
+    monkeypatch.setattr(contact, "_send_via_formsubmit", lambda _payload: (True, False))
+
+    client, fake = _client_with_fake_db()
+
+    # Honeypot bot request is silently ignored
+    bot = client.post(
+        "/api/backend/contact",
+        json={
+            "name": "Spam",
+            "email": "bot@example.com",
+            "subject": "Buy links",
+            "message": "Click here for spam links.",
+            "website": "https://spam.example",
+        },
+    )
+    assert bot.status_code == 201
+    assert bot.json()["stored"] is False
+    assert fake._tables["contact_messages"] == []
+
+    # Real user submission stores and forwards email
+    res = client.post(
+        "/api/backend/contact",
+        json={
+            "name": "Amina",
+            "email": "amina@company.com",
+            "inquiry_type": "project",
+            "subject": "Sales dashboard",
+            "message": "Need a monthly KPI dashboard for our retail team.",
+            "page_context": "Dashboards & BI",
+            "timeline": "2 weeks",
+        },
+    )
+    assert res.status_code == 201
+    body = res.json()
+    assert body["received"] is True
+    assert body["stored"] is True
+    assert body["emailed"] is True
+    msg_id = body["id"]
+
+    # Admin inbox CRUD
+    assert client.get("/api/backend/admin/messages").status_code == 401
+    app.dependency_overrides[get_current_admin] = lambda: "admin-uuid"
+    listed = client.get("/api/backend/admin/messages")
+    assert listed.status_code == 200
+    assert len(listed.json()) == 1
+    assert listed.json()[0]["email"] == "amina@company.com"
+
+    patched = client.patch(f"/api/backend/admin/messages/{msg_id}", json={"status": "replied"})
+    assert patched.status_code == 200
+    assert patched.json()["status"] == "replied"
+
+    deleted = client.delete(f"/api/backend/admin/messages/{msg_id}")
+    assert deleted.status_code == 204
+    assert client.get("/api/backend/admin/messages").json() == []
+
+
+def test_contact_returns_503_when_all_channels_fail(monkeypatch):
+    monkeypatch.setattr(contact, "_send_via_resend", lambda _payload: False)
+    monkeypatch.setattr(contact, "_send_via_formsubmit", lambda _payload: (False, False))
+    app.dependency_overrides[get_supabase] = lambda: BrokenSupabase()
+    down = TestClient(app).post(
+        "/api/backend/contact",
+        json={
+            "name": "Test User",
+            "email": "test@example.com",
+            "subject": "Hello",
+            "message": "Testing honest failure response when offline.",
+        },
+    )
     assert down.status_code == 503

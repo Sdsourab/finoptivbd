@@ -74,7 +74,7 @@ export function CaseStudyLayout({ article }: { article: Article }) {
       {article.external_url ? (
         <div className="mt-8 space-y-8">
           <ExternalArticleCTA url={article.external_url} />
-          <ArticleConversionCTA />
+          <ArticleConversionCTA projectTitle={article.title} />
         </div>
       ) : null}
 
@@ -140,7 +140,7 @@ export function CaseStudyLayout({ article }: { article: Article }) {
           </div>
 
           <div className="mt-12">
-            <ArticleConversionCTA />
+            <ArticleConversionCTA projectTitle={article.title} />
           </div>
         </>
       ) : null}

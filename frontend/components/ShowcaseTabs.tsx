@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, Check } from "lucide-react";
+import { useContactModal } from "./ContactProvider";
 
 const TABS = [
   {
@@ -21,7 +22,6 @@ const TABS = [
     alt: "Clean executive business intelligence dashboard mockup with emerald and lime charts",
     href: "/services/dashboard-analytics",
     cta: "Explore Dashboards & BI",
-    surface: "bg-[#F4F7F6]",
   },
   {
     id: "forecasting",
@@ -39,7 +39,6 @@ const TABS = [
     alt: "Demand and revenue forecasting chart with emerald confidence interval band",
     href: "/services/forecasting",
     cta: "Explore Forecasting",
-    surface: "bg-[#062E27]",
   },
   {
     id: "automation",
@@ -57,12 +56,12 @@ const TABS = [
     alt: "Isometric illustration of raw spreadsheets flowing into an automated executive analytics report",
     href: "/services/sql-python",
     cta: "Explore SQL & Python",
-    surface: "bg-[#F4F7F6]",
   },
 ] as const;
 
 export function ShowcaseTabs() {
   const [activeId, setActiveId] = useState<(typeof TABS)[number]["id"]>("dashboards");
+  const { openContact } = useContactModal();
   const active = TABS.find((tab) => tab.id === activeId) ?? TABS[0];
 
   return (
@@ -70,7 +69,7 @@ export function ShowcaseTabs() {
       <div
         role="tablist"
         aria-label="Deliverable previews"
-        className="inline-flex flex-wrap gap-1 rounded-xl border border-[#062E27]/10 bg-white p-1.5 shadow-[0_1px_2px_rgba(4,24,20,0.04)]"
+        className="inline-flex flex-wrap gap-1 rounded-xl border border-white/10 bg-[#041814] p-1.5"
       >
         {TABS.map((tab) => {
           const isSelected = tab.id === activeId;
@@ -84,8 +83,8 @@ export function ShowcaseTabs() {
               className={[
                 "rounded-lg px-4 py-2 text-small font-semibold transition-all duration-200",
                 isSelected
-                  ? "bg-[#062E27] text-white shadow-sm"
-                  : "text-[#475E59] hover:bg-[#F4F7F6] hover:text-[#062E27]",
+                  ? "bg-lime-accent text-[#041814] shadow-sm"
+                  : "text-text-secondary hover:bg-white/[0.06] hover:text-white",
               ].join(" ")}
             >
               {tab.label}
@@ -94,8 +93,8 @@ export function ShowcaseTabs() {
         })}
       </div>
 
-      <div className="mt-8 grid items-center gap-10 rounded-3xl border border-[#062E27]/10 bg-white p-6 shadow-editorial md:p-10 lg:grid-cols-[1.08fr_0.92fr]">
-        <div className={`overflow-hidden rounded-2xl border border-[#062E27]/10 ${active.surface}`}>
+      <div className="mt-8 grid items-center gap-10 rounded-3xl border border-white/10 bg-gradient-to-br from-[#083028] to-[#051F1A] p-6 shadow-signature md:p-10 lg:grid-cols-[1.08fr_0.92fr]">
+        <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#041A16]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={active.image}
@@ -108,36 +107,51 @@ export function ShowcaseTabs() {
         </div>
 
         <div className="lg:pl-2">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-[#0B8E4C]">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-lime-accent">
             {active.eyebrow}
           </p>
-          <h3 className="mt-3 font-display text-display-3 font-semibold text-[#062E27]">
+          <h3 className="mt-3 font-display text-display-3 font-semibold text-white">
             {active.title}
           </h3>
-          <p className="mt-4 text-body leading-relaxed text-[#455B56]">
+          <p className="mt-4 text-body leading-relaxed text-text-secondary">
             {active.description}
           </p>
 
-          <ul className="mt-6 space-y-3 border-t border-[#062E27]/10 pt-6">
+          <ul className="mt-6 space-y-3 border-t border-white/10 pt-6">
             {active.deliverables.map((item) => (
-              <li key={item} className="flex items-start gap-2.5 text-small text-[#1F3530]">
-                <Check size={16} className="mt-0.5 shrink-0 text-[#0B8E4C]" aria-hidden />
+              <li key={item} className="flex items-start gap-2.5 text-small text-white/90">
+                <Check size={16} className="mt-0.5 shrink-0 text-lime-accent" aria-hidden />
                 <span>{item}</span>
               </li>
             ))}
           </ul>
 
-          <Link
-            href={active.href}
-            className="group mt-7 inline-flex items-center gap-1.5 text-small font-semibold text-[#062E27] transition-colors hover:text-[#0B8E4C]"
-          >
-            {active.cta}
-            <ArrowUpRight
-              size={16}
-              className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-              aria-hidden
-            />
-          </Link>
+          <div className="mt-7 flex flex-wrap items-center gap-4">
+            <Link
+              href={active.href}
+              className="group inline-flex items-center gap-1.5 text-small font-semibold text-lime-accent hover:underline"
+            >
+              {active.cta}
+              <ArrowUpRight
+                size={16}
+                className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                aria-hidden
+              />
+            </Link>
+            <button
+              type="button"
+              onClick={() =>
+                openContact({
+                  type: "project",
+                  pageContext: active.label,
+                  subject: `Request sample / quote — ${active.label}`,
+                })
+              }
+              className="text-small font-medium text-white/80 underline-offset-4 hover:text-white hover:underline"
+            >
+              Ask about this →
+            </button>
+          </div>
         </div>
       </div>
     </div>

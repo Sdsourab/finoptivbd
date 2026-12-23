@@ -7,6 +7,7 @@
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    background: #041814;
   }
 
   body {
@@ -42,8 +43,41 @@
 
   .hero-ambient {
     background:
-      radial-gradient(60% 55% at 74% 38%, rgba(11, 142, 76, 0.22) 0%, rgba(4, 24, 20, 0) 70%),
-      radial-gradient(45% 45% at 18% 12%, rgba(183, 224, 0, 0.07) 0%, rgba(4, 24, 20, 0) 72%),
+      radial-gradient(58% 55% at 76% 36%, rgba(11, 142, 76, 0.24) 0%, rgba(4, 24, 20, 0) 70%),
+      radial-gradient(44% 44% at 15% 18%, rgba(183, 224, 0, 0.09) 0%, rgba(4, 24, 20, 0) 72%),
       #041814;
   }
+
+  .section-emerald {
+    background:
+      radial-gradient(50% 60% at 12% 20%, rgba(11, 142, 76, 0.14) 0%, rgba(5, 31, 26, 0) 75%),
+      #051f1a;
+  }
+}
+
+@keyframes signal-flow {
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+
+@keyframes node-breathe {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+.animate-signal-flow {
+  animation: signal-flow 9s linear infinite;
+}
+
+.animate-node-breathe {
+  animation: node-breathe 3.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
 }

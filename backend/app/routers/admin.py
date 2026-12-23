@@ -14,6 +14,7 @@ from app.schemas.article import (
     ArticleStatsReplace,
     ArticleUpdate,
 )
+from app.schemas.contact import ContactMessageOut, ContactMessageStatusUpdate
 from app.schemas.gallery import GalleryItemCreate, GalleryItemOut, GalleryItemUpdate
 from app.schemas.pipeline import PipelineRunCreate, PipelineRunOut
 from app.schemas.prediction import PredictionCreate, PredictionOut, PredictionResolve
@@ -287,6 +288,53 @@ def update_gallery_item(item_id: UUID, payload: GalleryItemUpdate, supabase: Cli
 def delete_gallery_item(item_id: UUID, supabase: Client = Depends(get_supabase)):
     try:
         supabase.table("gallery_items").delete().eq("id", str(item_id)).execute()
+    except Exception as exc:
+        raise handle_postgrest_error(exc) from exc
+    return None
+
+
+# ---- Contact Messages Inbox ----
+
+@router.get("/messages", response_model=list[ContactMessageOut])
+def admin_list_messages(supabase: Client = Depends(get_supabase)):
+    try:
+        result = (
+            supabase.table("contact_messages")
+            .select("*")
+            .order("created_at", desc=True)
+            .limit(100)
+            .execute()
+        )
+    except Exception as exc:
+        raise handle_postgrest_error(exc) from exc
+    return result.data
+
+
+@router.patch("/messages/{message_id}", response_model=ContactMessageOut)
+def admin_update_message_status(
+    message_id: UUID,
+    payload: ContactMessageStatusUpdate,
+    supabase: Client = Depends(get_supabase),
+):
+    existing = supabase.table("contact_messages").select("id").eq("id", str(message_id)).limit(1).execute()
+    if not existing.data:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+    try:
+        result = (
+            supabase.table("contact_messages")
+            .update({"status": payload.status})
+            .eq("id", str(message_id))
+            .execute()
+        )
+    except Exception as exc:
+        raise handle_postgrest_error(exc) from exc
+    return result.data[0]
+
+
+@router.delete("/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
+def admin_delete_message(message_id: UUID, supabase: Client = Depends(get_supabase)):
+    try:
+        supabase.table("contact_messages").delete().eq("id", str(message_id)).execute()
     except Exception as exc:
         raise handle_postgrest_error(exc) from exc
     return None

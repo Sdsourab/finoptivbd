@@ -3,6 +3,8 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { ContactProvider } from "@/components/ContactProvider";
+import { ScrollProgressRail } from "@/components/ScrollMotion";
 import {
   GITHUB_URL,
   LINKEDIN_URL,
@@ -141,9 +143,12 @@ export default function RootLayout({
       className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body className="flex min-h-screen flex-col bg-bg-main font-body text-text-primary">
-        <Navbar />
-        <main className="flex-1 pb-20 md:pb-0">{children}</main>
-        <Footer />
+        <ContactProvider>
+          <ScrollProgressRail />
+          <Navbar />
+          <main className="flex-1 pb-20 md:pb-0">{children}</main>
+          <Footer />
+        </ContactProvider>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
