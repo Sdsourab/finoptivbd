@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -5,6 +6,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ContactProvider } from "@/components/ContactProvider";
 import { ScrollProgressRail } from "@/components/ScrollMotion";
+import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import {
   GITHUB_URL,
   LINKEDIN_URL,
@@ -143,6 +145,9 @@ export default function RootLayout({
       className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body className="flex min-h-screen flex-col bg-bg-main font-body text-text-primary">
+        <Suspense fallback={null}>
+          <AnalyticsTracker />
+        </Suspense>
         <ContactProvider>
           <ScrollProgressRail />
           <Navbar />

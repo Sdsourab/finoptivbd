@@ -35,11 +35,17 @@ export default function AdminPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-16 md:px-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-display-3 font-semibold">Admin</h1>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
+          <Link href="/admin/analytics" className="text-small text-lime-accent hover:underline">
+            Analytics
+          </Link>
           <Link href="/admin/messages" className="text-small text-lime-accent hover:underline">
             Messages
+          </Link>
+          <Link href="/admin/community" className="text-small text-text-muted hover:text-text-primary">
+            Community
           </Link>
           <Link href="/admin/gallery" className="text-small text-text-muted hover:text-text-primary">
             Gallery

@@ -3,11 +3,18 @@ import type {
   Category,
   ContactSubmitResult,
   ContentType,
+  EngagementSummary,
   GalleryItem,
+  GitHubStars,
   InquiryType,
   Methodology,
   PipelineRun,
   Prediction,
+  ProjectComment,
+  ProjectReview,
+  ReactionToggleResult,
+  ReactionType,
+  ReviewsList,
   Service,
 } from "./types";
 
@@ -236,4 +243,98 @@ export async function submitContactMessage(payload: {
   }
 
   return (await res.json()) as ContactSubmitResult;
+}
+
+export async function getEngagementSummary(
+  articleId?: string | null,
+  visitorId?: string,
+): Promise<EngagementSummary> {
+  const qs = new URLSearchParams();
+  if (articleId) qs.set("article_id", articleId);
+  if (visitorId) qs.set("visitor_id", visitorId);
+  const query = qs.toString();
+  const res = await fetch(apiBase() + "/engagement/summary" + (query ? "?" + query : ""), {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new ApiError("/engagement/summary", res.status, "Failed to load engagement");
+  return (await res.json()) as EngagementSummary;
+}
+
+export async function toggleReaction(payload: {
+  article_id?: string | null;
+  reaction: ReactionType;
+  visitor_id: string;
+}): Promise<ReactionToggleResult> {
+  const res = await fetch(apiBase() + "/engagement/reactions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError("/engagement/reactions", res.status, extractErrorMessage(body, "Could not update reaction."));
+  }
+  return (await res.json()) as ReactionToggleResult;
+}
+
+export async function getProjectComments(articleId?: string | null): Promise<ProjectComment[]> {
+  const qs = articleId ? `?article_id=${encodeURIComponent(articleId)}` : "";
+  const res = await fetch(apiBase() + "/engagement/comments" + qs, { cache: "no-store" });
+  if (!res.ok) throw new ApiError("/engagement/comments", res.status, "Failed to load comments");
+  return (await res.json()) as ProjectComment[];
+}
+
+export async function createProjectComment(payload: {
+  article_id?: string | null;
+  parent_id?: string | null;
+  author_name: string;
+  author_role?: string;
+  body: string;
+  website?: string;
+}): Promise<ProjectComment> {
+  const res = await fetch(apiBase() + "/engagement/comments", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError("/engagement/comments", res.status, extractErrorMessage(body, "Failed to post comment."));
+  }
+  return (await res.json()) as ProjectComment;
+}
+
+export async function getProjectReviews(articleId?: string | null): Promise<ReviewsList> {
+  const qs = articleId ? `?article_id=${encodeURIComponent(articleId)}` : "";
+  const res = await fetch(apiBase() + "/engagement/reviews" + qs, { cache: "no-store" });
+  if (!res.ok) throw new ApiError("/engagement/reviews", res.status, "Failed to load reviews");
+  return (await res.json()) as ReviewsList;
+}
+
+export async function createProjectReview(payload: {
+  article_id?: string | null;
+  reviewer_name: string;
+  reviewer_role?: string;
+  rating: number;
+  body: string;
+  website?: string;
+}): Promise<ProjectReview> {
+  const res = await fetch(apiBase() + "/engagement/reviews", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError("/engagement/reviews", res.status, extractErrorMessage(body, "Failed to post review."));
+  }
+  return (await res.json()) as ProjectReview;
+}
+
+export async function getGitHubStars(repoUrl: string): Promise<GitHubStars> {
+  const res = await fetch(apiBase() + "/github-stars?repo=" + encodeURIComponent(repoUrl), {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new ApiError("/github-stars", res.status, "Failed to load GitHub stars");
+  return (await res.json()) as GitHubStars;
 }

@@ -1,6 +1,17 @@
 import { extractErrorMessage } from "./api";
 import { supabase } from "./supabaseClient";
-import type { Article, ContactMessage, GalleryItem, MessageStatus, Prediction, Service } from "./types";
+import type {
+  AnalyticsSummary,
+  Article,
+  ContactMessage,
+  GalleryItem,
+  MessageStatus,
+  ModerationStatus,
+  Prediction,
+  ProjectComment,
+  ProjectReview,
+  Service,
+} from "./types";
 
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL || "";
 const API_BASE = `${API_ORIGIN}/api/backend`;
@@ -87,4 +98,30 @@ export const adminApi = {
     }),
   deleteMessage: (id: string) =>
     authedFetch<void>(`/admin/messages/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  listComments: () => authedFetch<ProjectComment[]>("/admin/comments"),
+  moderateComment: (id: string, status: ModerationStatus) =>
+    authedFetch<ProjectComment>(`/admin/comments/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  deleteComment: (id: string) =>
+    authedFetch<void>(`/admin/comments/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  listReviews: () => authedFetch<ProjectReview[]>("/admin/reviews"),
+  moderateReview: (id: string, status: ModerationStatus) =>
+    authedFetch<ProjectReview>(`/admin/reviews/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+  deleteReview: (id: string) =>
+    authedFetch<void>(`/admin/reviews/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  getAnalyticsSummary: (days = 30) =>
+    authedFetch<AnalyticsSummary>(`/admin/analytics/summary?days=${days}`),
+  cleanupAnalytics: (olderThanDays = 90) =>
+    authedFetch<{ deleted: number; cutoff: string }>(
+      `/admin/analytics/cleanup?older_than_days=${olderThanDays}`,
+      { method: "DELETE" },
+    ),
 };

@@ -9,6 +9,7 @@ import { ArticleCard } from "@/components/ArticleCard";
 import { HireMeButton } from "@/components/HireMeButton";
 import { ContactComposer } from "@/components/ContactComposer";
 import { Reveal, ScrollPathDivider } from "@/components/ScrollMotion";
+import { ProjectCommunity } from "@/components/ProjectCommunity";
 import { getArticles } from "@/lib/api";
 import { OWNER_EMAIL } from "@/lib/constants";
 
@@ -382,6 +383,19 @@ export default async function HomePage() {
       <div className="bg-[#041814] py-4">
         <ScrollPathDivider variant="a" />
       </div>
+
+      {/* Public Community Guestbook, Reactions & Overall Reviews */}
+      <section id="community" className="border-t border-white/[0.06] bg-[#041814] py-20 md:py-24">
+        <div className="mx-auto max-w-6xl px-4 md:px-6">
+          <Reveal>
+            <ProjectCommunity
+              articleId={null}
+              title="Public comments, reactions & reviews"
+              subtitle="Share your honest thoughts on Finoptiv, drop a public note, or leave a star rating — no account needed."
+            />
+          </Reveal>
+        </div>
+      </section>
 
       {/* Inline Built-in Email Composer & Feedback Section */}
       <section id="contact" className="hero-ambient border-t border-white/[0.06] py-20 md:py-24">

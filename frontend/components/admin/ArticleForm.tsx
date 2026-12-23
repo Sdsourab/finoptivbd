@@ -55,6 +55,7 @@ type FormState = {
   deterministic: boolean;
   body_markdown: string;
   external_url: string;
+  github_url: string;
   status: "draft" | "published";
 };
 
@@ -78,6 +79,7 @@ function toFormState(a?: Article): FormState {
     deterministic: a?.deterministic ?? false,
     body_markdown: a?.body_markdown ?? "",
     external_url: a?.external_url ?? "",
+    github_url: a?.github_url ?? "",
     status: a?.status ?? "draft",
   };
 }
@@ -227,6 +229,7 @@ export function ArticleForm({ initial }: { initial?: Article }) {
         deterministic: form.deterministic,
         status: statusOverride,
         external_url: isExternal && form.external_url.trim() ? form.external_url.trim() : null,
+        github_url: form.github_url.trim() || null,
         reading_time_minutes: isExternal ? null : readingTime,
       };
 
@@ -470,6 +473,20 @@ export function ArticleForm({ initial }: { initial?: Article }) {
                   </label>
                 ) : null}
               </div>
+
+              <label className={labelClass}>
+                GitHub repository URL (optional)
+                <input
+                  type="url"
+                  value={form.github_url}
+                  onChange={(e) => set("github_url", e.target.value)}
+                  placeholder="https://github.com/Sdsourab/your-repo"
+                  className={fieldClass + " font-mono"}
+                />
+                <span className="mt-1 block text-caption text-text-muted">
+                  Shows live official GitHub star count alongside the no-account Finoptiv star button.
+                </span>
+              </label>
             </div>
           </section>
 

@@ -11,6 +11,7 @@ import { MarkdownContent } from "./MarkdownContent";
 import { ArticleToc } from "./ArticleToc";
 import { ArticleProgress } from "./ArticleProgress";
 import { ArticleConversionCTA } from "./ArticleConversionCTA";
+import { ProjectCommunity } from "./ProjectCommunity";
 
 const SECTIONS: { key: keyof Article; label: string }[] = [
   { key: "problem", label: "Problem" },
@@ -144,6 +145,15 @@ export function CaseStudyLayout({ article }: { article: Article }) {
           </div>
         </>
       ) : null}
+
+      <div className="mt-14 border-t border-white/10 pt-12">
+        <ProjectCommunity
+          articleId={article.id}
+          githubUrl={article.github_url}
+          title="React, comment & review this project"
+          subtitle="No account needed to star, react, leave a comment, or rate this case study."
+        />
+      </div>
     </article>
   );
 }

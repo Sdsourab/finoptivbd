@@ -53,6 +53,21 @@ class _FakeQuery:
         self._filters.append(lambda row: row.get(field) in value_set)
         return self
 
+    def is_(self, field, value):
+        if value == "null":
+            self._filters.append(lambda row: row.get(field) is None)
+        else:
+            self._filters.append(lambda row: row.get(field) == value)
+        return self
+
+    def gte(self, field, value):
+        self._filters.append(lambda row: row.get(field) is not None and str(row.get(field)) >= str(value))
+        return self
+
+    def lt(self, field, value):
+        self._filters.append(lambda row: row.get(field) is not None and str(row.get(field)) < str(value))
+        return self
+
     def or_(self, expr: str):
         clauses = []
         for part in expr.split(","):
@@ -111,7 +126,14 @@ class _FakeQuery:
                     row.setdefault("predicted_at", now)
                 if self._table_name == "pipeline_runs":
                     row.setdefault("last_run_at", now)
-                if self._table_name in ("gallery_items", "contact_messages"):
+                if self._table_name in (
+                    "gallery_items",
+                    "contact_messages",
+                    "project_reactions",
+                    "project_comments",
+                    "project_reviews",
+                    "analytics_events",
+                ):
                     row.setdefault("created_at", now)
                 if self._table_name == "articles":
                     row.setdefault("created_at", now)
@@ -629,3 +651,126 @@ def test_contact_returns_503_when_all_channels_fail(monkeypatch):
         },
     )
     assert down.status_code == 503
+
+
+def test_engagement_comments_reviews_and_analytics():
+    from app.routers import analytics as analytics_router, engagement as engagement_router
+
+    engagement_router._RATE_WINDOWS.clear()
+    analytics_router._RATE_WINDOWS.clear()
+
+    fake = FakeSupabase({})
+    app.dependency_overrides[get_supabase] = lambda: fake
+    client = TestClient(app)
+
+    # Toggle site-wide star reaction on and back off
+    r1 = client.post(
+        "/api/backend/engagement/reactions",
+        json={"reaction": "star", "visitor_id": "visitor-abc-123456"},
+    )
+    assert r1.status_code == 200
+    assert r1.json()["active"] is True
+    assert r1.json()["counts"]["star"] == 1
+
+    r2 = client.post(
+        "/api/backend/engagement/reactions",
+        json={"reaction": "star", "visitor_id": "visitor-abc-123456"},
+    )
+    assert r2.status_code == 200
+    assert r2.json()["active"] is False
+    assert r2.json()["counts"]["star"] == 0
+
+    # Post public guestbook comment + reply
+    c1 = client.post(
+        "/api/backend/engagement/comments",
+        json={"author_name": "Rafiq", "author_role": "HR", "body": "Great portfolio presentation!"},
+    )
+    assert c1.status_code == 201
+    cid = c1.json()["id"]
+
+    c_reply = client.post(
+        "/api/backend/engagement/comments",
+        json={"parent_id": cid, "author_name": "Sourav", "body": "Thank you very much!"},
+    )
+    assert c_reply.status_code == 201
+    assert c_reply.json()["parent_id"] == cid
+
+    listed_comments = client.get("/api/backend/engagement/comments").json()
+    assert len(listed_comments) == 2
+
+    # Post star review & check summary avg
+    rev = client.post(
+        "/api/backend/engagement/reviews",
+        json={"reviewer_name": "Nadia", "rating": 5, "body": "Clear analysis and fast communication."},
+    )
+    assert rev.status_code == 201
+    rev_id = rev.json()["id"]
+
+    summary = client.get("/api/backend/engagement/summary").json()
+    assert summary["comment_count"] == 2
+    assert summary["review_count"] == 1
+    assert summary["avg_rating"] == 5.0
+
+    # Ingest cookie-less analytics events
+    ev1 = client.post(
+        "/api/backend/analytics/event",
+        json={
+            "session_id": "sess-hr-00112233",
+            "event_type": "page_view",
+            "path": "/work/break-even-analysis?ref=hr-acme",
+            "page_title": "Break-Even Analysis",
+            "ref_tag": "hr-acme",
+            "referrer": "https://www.linkedin.com/feed/",
+            "device_type": "desktop",
+        },
+        headers={"user-agent": "Mozilla/5.0 Chrome/120", "x-vercel-ip-country": "BD"},
+    )
+    assert ev1.status_code == 204
+
+    ev2 = client.post(
+        "/api/backend/analytics/event",
+        content='{"session_id":"sess-hr-00112233","event_type":"engagement","path":"/work/break-even-analysis","duration_seconds":48,"scroll_pct":85}',
+        headers={"content-type": "text/plain", "user-agent": "Mozilla/5.0 Chrome/120"},
+    )
+    assert ev2.status_code == 204
+
+    ev3 = client.post(
+        "/api/backend/analytics/event",
+        json={
+            "session_id": "sess-hr-00112233",
+            "event_type": "click",
+            "path": "/work/break-even-analysis",
+            "ref_tag": "hr-acme",
+            "target_label": "Hire Me",
+        },
+        headers={"user-agent": "Mozilla/5.0 Chrome/120"},
+    )
+    assert ev3.status_code == 204
+
+    # Admin routes require auth
+    assert client.get("/api/backend/admin/comments").status_code == 401
+    assert client.get("/api/backend/admin/analytics/summary").status_code == 401
+
+    app.dependency_overrides[get_current_admin] = lambda: "admin-uuid"
+
+    analytics_summary = client.get("/api/backend/admin/analytics/summary?days=30")
+    assert analytics_summary.status_code == 200
+    adata = analytics_summary.json()
+    assert adata["total_views"] == 1
+    assert adata["unique_sessions"] == 1
+    assert adata["avg_duration_seconds"] == 48
+    assert adata["avg_scroll_pct"] == 85
+    assert adata["total_clicks"] == 1
+    assert adata["top_sources"][0]["source"] == "ref:hr-acme"
+    assert adata["recent_sessions"][0]["country"] == "BD"
+
+    # Hide comment & verify public list filters it out
+    mod = client.patch(f"/api/backend/admin/comments/{cid}", json={"status": "hidden"})
+    assert mod.status_code == 200
+    assert len(client.get("/api/backend/engagement/comments").json()) == 1
+
+    # Delete review & cleanup analytics
+    assert client.delete(f"/api/backend/admin/reviews/{rev_id}").status_code == 204
+    cleanup = client.delete("/api/backend/admin/analytics/cleanup?older_than_days=30")
+    assert cleanup.status_code == 200
+
